@@ -1151,7 +1151,22 @@ function showGuestDashboard() {
       <button id="guestFavoritesBtn" class="dashboard-library-tile" data-tile-icon="⭐" type="button">پسندیدہ اسباق</button>
       <button id="guestPersianBooksBtn" class="dashboard-library-tile" data-tile-icon="📚" type="button">فارسی PDF کتابیں</button>
       <button id="guestPersianWordGalleryBtn" class="dashboard-library-tile" data-tile-icon="🖼️" type="button">تصویری الفاظ اور آڈیو</button>
+      <button id="guestShareAppBtn" class="dashboard-library-tile" data-tile-icon="📤" type="button">ایپ شیئر کریں</button>
+      <button id="guestFeedbackToggle" class="dashboard-library-tile" data-tile-icon="💬" type="button" aria-expanded="false" aria-controls="guestFeedbackPanel">اپنی رائے دیں</button>
     </div>
+    <section id="guestFeedbackPanel" class="card" hidden style="padding:16px;box-shadow:none;border:1px solid #dce7df;">
+      <h3>💬 اپنی قیمتی رائے، مشورہ یا مسئلہ لکھیں</h3>
+      <p>آپ کا پیغام WhatsApp یا Gmail میں تیار ہوگا۔ بھیجنے کے لیے وہاں Send دبائیں۔</p>
+      <label for="guestFeedbackType">رائے کی قسم</label>
+      <select id="guestFeedbackType" style="width:100%;padding:12px;border:1px solid #dce7df;border-radius:10px;margin:6px 0 12px;"><option value="مشورہ">مشورہ</option><option value="نئی تجویز">نئی تجویز</option><option value="مسئلہ / مشکل">مسئلہ / مشکل</option></select>
+      <label for="guestFeedbackName">نام (اختیاری)</label>
+      <input id="guestFeedbackName" type="text" maxlength="80" autocomplete="name" placeholder="اپنا نام لکھیں (اختیاری)" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #dce7df;border-radius:10px;margin:6px 0 12px;">
+      <label for="guestFeedbackMessage">آپ کا پیغام</label>
+      <textarea id="guestFeedbackMessage" rows="5" maxlength="2000" required placeholder="اپنا مشورہ یا مسئلہ یہاں لکھیں..." style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #dce7df;border-radius:10px;margin:6px 0 12px;"></textarea>
+      <div class="academy-contact-links"><button id="guestFeedbackWhatsApp" type="button" style="background:#16834a;color:white;">WhatsApp پر بھیجیں</button><button id="guestFeedbackEmail" type="button" style="background:#b42318;color:white;">Gmail سے بھیجیں</button></div>
+      <button id="guestFeedbackClose" type="button" style="background:#64746b;">بند کریں</button>
+      <p id="guestFeedbackStatus" role="status" aria-live="polite"></p>
+    </section>
     <section class="student-dashboard-classes">
       <div class="student-dashboard-section-heading"><span>🎓</span><div><h3>Live Classes</h3><p>اپنی فارسی کلاس کے لیے رجسٹریشن کریں</p></div></div>
       <p>آن لائن گروپ، انفرادی یا کراچی فزیکل کلاس کے لیے درخواست دیں۔</p>
@@ -1179,6 +1194,25 @@ function showGuestDashboard() {
   dashboard.querySelector('#guestFavoritesBtn').onclick = showStudentFavorites;
   dashboard.querySelector('#guestPersianBooksBtn').onclick = () => showPersianBooksLibrary(dashboard);
   dashboard.querySelector('#guestPersianWordGalleryBtn').onclick = () => showPersianWordGallery(dashboard);
+  dashboard.querySelector('#guestShareAppBtn').onclick = async () => {
+    const appUrl = `${window.location.origin}${window.location.pathname}`;
+    const shareData = {title:'Come To Learn Persian',text:'اردو میں فارسی سیکھنے کے لیے Come To Learn Persian ایپ ملاحظہ کریں:',url:appUrl};
+    if (navigator.share) { try { await navigator.share(shareData); } catch (error) { if (error?.name !== 'AbortError') alert('شیئر نہیں ہو سکا۔ براہ کرم دوبارہ کوشش کریں۔'); } return; }
+    try { await navigator.clipboard.writeText(appUrl); alert('ایپ کا لنک کاپی ہو گیا ہے۔ اب اسے WhatsApp یا کسی اور جگہ شیئر کر دیں۔'); }
+    catch (_) { window.prompt('ایپ کا لنک کاپی کر کے شیئر کریں:', appUrl); }
+  };
+  dashboard.querySelector('#guestFeedbackToggle').onclick = event => {
+    const button=event.currentTarget,panel=dashboard.querySelector('#guestFeedbackPanel');panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)panel.scrollIntoView({behavior:'smooth',block:'center'});
+  };
+  dashboard.querySelector('#guestFeedbackClose').onclick = () => { dashboard.querySelector('#guestFeedbackPanel').hidden=true;dashboard.querySelector('#guestFeedbackToggle').setAttribute('aria-expanded','false'); };
+  const prepareGuestFeedbackMessage = () => {
+    const message=dashboard.querySelector('#guestFeedbackMessage').value.trim();
+    if(!message){dashboard.querySelector('#guestFeedbackMessage').focus();dashboard.querySelector('#guestFeedbackStatus').textContent='براہ کرم اپنا پیغام لکھیں۔';return null;}
+    const type=dashboard.querySelector('#guestFeedbackType').value,name=dashboard.querySelector('#guestFeedbackName').value.trim();
+    return `Come To Learn Persian — طالب علم کی ${type}\n${name?`نام: ${name}\n`:''}\n${message}`;
+  };
+  dashboard.querySelector('#guestFeedbackWhatsApp').onclick = () => { const message=prepareGuestFeedbackMessage();if(message)window.location.href=`https://wa.me/923049788712?text=${encodeURIComponent(message)}`; };
+  dashboard.querySelector('#guestFeedbackEmail').onclick = () => { const message=prepareGuestFeedbackMessage();if(message){const subject='Come To Learn Persian — طالب علم کی رائے';window.location.href=`mailto:cometolearnpersian512145@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;} };
   dashboard.querySelector('#persianReferenceBack').onclick = returnToDashboard;
   dashboard.querySelector('#guestClassRegistrationBtn').onclick = showClassRegistrationForm;
   dashboard.querySelector('#guestRedeemToggle').onclick = () => {
@@ -5867,8 +5901,10 @@ document.getElementById('refreshReferenceAdminBtn')?.addEventListener('click',()
     "ہم سے رابطہ": "Contact Us",
     "رابطے بند کریں": "Close contacts",
     "📤 ایپ شیئر کریں": "📤 Share the app",
+    "ایپ شیئر کریں": "Share the app",
     "دوستوں اور ساتھیوں تک پہنچائیں": "Share it with friends and classmates",
     "💬 اپنی رائے دیں": "💬 Send feedback",
+    "اپنی رائے دیں": "Send feedback",
     "مشورہ یا مسئلہ بتائیں": "Send a suggestion or report a problem",
     "💬 اپنی قیمتی رائے، مشورہ یا مسئلہ لکھیں": "💬 Share your feedback, suggestion, or problem",
     "آپ کا پیغام WhatsApp یا Gmail میں تیار ہوگا۔ بھیجنے کے لیے وہاں Send دبائیں۔": "Your message will open in WhatsApp or Gmail. Tap Send there to submit it.",
