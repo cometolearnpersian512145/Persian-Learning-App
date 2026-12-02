@@ -3707,6 +3707,11 @@ document.getElementById('backToStudentDashboard').onclick = returnToDashboard;
   farsiFarsiCard.appendChild(farsiFarsiBrowser);
   pdfFolderContent.appendChild(farsiFarsiCard);
 
+  // PDF Books folder کھلتے ہی چھ کتابوں کی فہرست براہِ راست دکھائیں؛
+  // اضافی "آموزش زبان فارسی" ذیلی بٹن کی ضرورت نہیں۔
+  farsiFarsiIntro.style.display = 'none';
+  farsiFarsiBrowser.style.display = 'block';
+
   const farsiBookList = farsiFarsiBrowser.querySelector('#farsiFarsiBookList');
   const farsiLessonList = farsiFarsiBrowser.querySelector('#farsiFarsiLessonList');
   const farsiLessonReader = farsiFarsiBrowser.querySelector('#farsiFarsiLessonReader');
@@ -3762,6 +3767,8 @@ document.getElementById('backToStudentDashboard').onclick = returnToDashboard;
     farsiLessonReader.style.display = 'none';
     farsiLessonList.style.display = 'block';
   };
+  // چھ کتابیں PDF Books فولڈر کھلتے ہی نظر آئیں۔
+  farsiFarsiShowBooks();
   document.getElementById('backToGrammarFolders1').onclick = showGrammarFolders;
   document.getElementById('backToGrammarFolders2').onclick = showGrammarFolders;
   document.getElementById('buyCompleteGrammarInsideFolder').onclick = () => showPaymentForm({
