@@ -6,6 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Come To Learn Persian</title>
 <meta name="theme-color" content="#123b32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Come To Learn Persian">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -94,6 +98,13 @@ body[data-theme="night"] .persian-library-category,body[data-theme="night"] .per
 body[data-theme="night"] .masdar-table{background:#202f2a;color:#e8f0ec}
 body[data-theme="night"] .masdar-table th{background:#263b33;color:#f0d99f}
 body[data-theme="night"] .masdar-table td{border-color:#465a50}
+.app-global-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;max-width:900px;margin:10px auto;padding:0 12px;box-sizing:border-box}
+.app-global-actions button{width:auto;flex:1 1 175px;max-width:280px;margin:0;padding:10px 14px;border-radius:12px;font-weight:700}
+.app-global-actions #appUpdateButton{background:#176b50}
+.app-global-actions #pwaInstallButton{background:#345b75}
+.app-global-actions p{flex-basis:100%;margin:0;text-align:center;line-height:1.7;font-size:13px}
+.app-visitor-admin-row{padding:10px 12px;margin:8px 0;border:1px solid #dce7df;border-radius:10px;background:#fff;line-height:1.8}
+body[data-theme="night"] .app-visitor-admin-row{background:#202f2a;border-color:#465a50}
 .study-flashcard{padding:26px 18px;text-align:center;border:1px solid #d7e4d8;border-radius:18px;background:linear-gradient(145deg,#f5fbf5,#fff9e9);}
 body[data-theme="night"] .study-tool-card,body[data-theme="night"] .study-flashcard{background:#202f2a;color:#e8f0ec;border-color:#465a50}
 body[data-student-text-size="large"] #studentDashboard p,body[data-student-text-size="large"] #studentDashboard li,body[data-student-text-size="large"] #studentDashboard label,body[data-student-text-size="large"] #studentDashboard button,body[data-student-text-size="large"] #studentDashboard summary,body[data-student-text-size="large"] #studentDashboard a,body[data-student-text-size="large"] #studentDashboard input,body[data-student-text-size="large"] #studentDashboard small{font-size:calc(16px * var(--ctlp-student-text-scale,1))!important}
@@ -699,6 +710,13 @@ body[data-theme="night"] #adminPanel input[type="file"]{background:#14221e;borde
   </div>
 </header>
 
+<div class="app-global-actions" role="group" aria-label="ایپ کے اختیارات">
+  <button id="appUpdateButton" type="button">🔄 نئی اپڈیٹ چیک کریں</button>
+  <button id="pwaInstallButton" type="button">📲 ایپ انسٹال کریں</button>
+  <p id="appActionStatus" role="status" aria-live="polite"></p>
+  <p id="appVisitorCounter" aria-live="polite">وزٹرز کی تعداد لوڈ ہو رہی ہے…</p>
+</div>
+
 <main>
 <div class="card welcome-language-card" id="languageChoice">
   <div class="language-buttons" aria-label="Language selector">
@@ -740,7 +758,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./service-worker.js', { scope: './' }).catch(() => {});
+    navigator.serviceWorker.register('./service-worker.js', { scope: './', updateViaCache: 'none' }).then(registration=>registration.update().catch(()=>{})).catch(() => {});
   }, { once: true });
 }
 window.__ctlpSupabaseReferenceInsert = async payload => await supabase.from('persian_reference_entries').insert(payload);
@@ -763,6 +781,48 @@ function getGuestDeviceToken() {
   }
   return token;
 }
+
+async function recordAppVisit() {
+  const counter=document.getElementById('appVisitorCounter');
+  try{
+    const {data,error}=await supabase.rpc('record_app_visit',{p_visitor_token:getGuestDeviceToken()});
+    if(error)throw error;
+    const count=Number(data)||0;
+    document.querySelectorAll('#appVisitorCounter,[data-app-visitor-count]').forEach(node=>{node.textContent=`اب تک ${count.toLocaleString('ur-PK')} وزٹرز اس ایپ کو دیکھ چکے ہیں`;});
+    return count;
+  }catch(error){
+    if(counter)counter.textContent='وزٹرز کی گنتی کے لیے Admin کو ایک مرتبہ Supabase setup مکمل کرنا ہوگا۔';
+    return null;
+  }
+}
+
+async function loadAppVisitorStats() {
+  const total=document.getElementById('appVisitorAdminTotal');
+  const list=document.getElementById('appVisitorAdminList');
+  if(!total||!list)return;
+  total.textContent='وزٹرز کی تعداد لوڈ ہو رہی ہے…';list.textContent='فہرست لوڈ ہو رہی ہے…';
+  const [{data:rows,error},{count}]=await Promise.all([
+    supabase.from('app_visit_stats').select('visitor_key,student_id,first_seen_at,last_seen_at,visit_count').order('last_seen_at',{ascending:false}).limit(100),
+    supabase.from('app_visit_stats').select('visitor_key',{count:'exact',head:true})
+  ]);
+  if(error){total.textContent='وزٹرز کا ریکارڈ دستیاب نہیں۔ پہلے ساتھ دی گئی SQL فائل Supabase SQL Editor میں چلائیں۔';list.textContent='';return;}
+  total.textContent=`اب تک کل ${Number(count||0).toLocaleString('ur-PK')} منفرد وزٹرز درج ہیں۔`;
+  const ids=[...new Set(rows.map(row=>row.student_id).filter(Boolean))];
+  let profiles=[];
+  if(ids.length){const result=await supabase.from('profiles').select('id,full_name').in('id',ids);if(!result.error)profiles=result.data||[];}
+  const names=new Map(profiles.map(profile=>[profile.id,profile.full_name]));
+  list.innerHTML='';
+  if(!rows.length){list.textContent='ابھی کوئی وزٹر درج نہیں ہوا۔';return;}
+  rows.forEach((row,index)=>{
+    const item=document.createElement('div');item.className='app-visitor-admin-row';
+    const name=document.createElement('strong');name.textContent=names.get(row.student_id)||`Guest وزٹر ${index+1}`;
+    const details=document.createElement('div');
+    const last=row.last_seen_at?new Date(row.last_seen_at).toLocaleString('ur-PK'):'—';
+    details.textContent=`وزٹ: ${Number(row.visit_count||1).toLocaleString('ur-PK')} | آخری وزٹ: ${last}`;
+    item.append(name,details);list.appendChild(item);
+  });
+}
+window.__ctlpLoadAppVisitorStats=loadAppVisitorStats;
 
 async function getCurrentAccessRows() {
   if (activeStudentId) {
@@ -797,11 +857,14 @@ async function createStudentSignedUrl(bucket, path, expiresIn = 3600, lessonId =
 const guestCourseCatalogCache = new Map();
 async function getGuestCourseCatalog(courseId) {
   if (guestCourseCatalogCache.has(courseId)) return guestCourseCatalogCache.get(courseId);
-  const { data, error } = await supabase.functions.invoke('guest-course-catalog', { body: { course_id: courseId } });
-  if (error) throw error;
-  if (!data?.success) throw new Error(data?.error || 'کورس کی فہرست حاصل نہیں ہو سکی۔');
-  guestCourseCatalogCache.set(courseId, data);
-  return data;
+  let lastError=null;
+  for(let attempt=0;attempt<2;attempt++){
+    const { data, error } = await supabase.functions.invoke('guest-course-catalog', { body: { course_id: courseId } });
+    if(!error&&data?.success){guestCourseCatalogCache.set(courseId,data);return data;}
+    lastError=error||new Error(data?.error||'کورس کی فہرست حاصل نہیں ہو سکی۔');
+    if(attempt===0)await new Promise(resolve=>setTimeout(resolve,900));
+  }
+  throw lastError;
 }
 async function getGuestLessonContent(lessonId) {
   const { data, error } = await supabase.functions.invoke('guest-get-lesson-content', {
@@ -1181,6 +1244,7 @@ function showGuestDashboard() {
     <div class="card student-dashboard-contact"><h3>📞 ہم سے رابطہ</h3><p>WhatsApp: 00923049788712</p><a href="https://wa.me/923049788712" target="_blank" rel="noopener noreferrer">WhatsApp پر رابطہ کریں</a></div>
   `;
   document.querySelector('main').prepend(dashboard);
+  recordAppVisit();
   updateStudentCalendarClock();
   if (studentClockInterval) clearInterval(studentClockInterval);
   studentClockInterval = setInterval(updateStudentCalendarClock, 1000);
@@ -2723,6 +2787,8 @@ if (adminProfile.role === 'admin') {
   });
 
   document.getElementById('adminPanel').style.display = 'block';
+  await recordAppVisit();
+  loadAppVisitorStats();
   loadCourses();
   loadPaymentAdmin();
   loadClassRegistrationsAdmin();
@@ -3166,7 +3232,9 @@ async function showConversationCourse(dashboard, courseId, courseName) {
   }
 
   if (moduleError) {
-    message.textContent = 'کتابوں کی فہرست حاصل نہیں ہو سکی: ' + moduleError.message;
+    message.textContent = 'کتابوں کی فہرست حاصل نہیں ہو سکی۔ انٹرنیٹ یا Supabase سے عارضی رابطہ منقطع ہو سکتا ہے۔';
+    const errorDetail=document.createElement('small');errorDetail.textContent='تفصیل: '+(moduleError.message||String(moduleError));message.appendChild(document.createElement('br'));message.appendChild(errorDetail);
+    const retryButton=document.createElement('button');retryButton.type='button';retryButton.textContent='↻ دوبارہ کوشش کریں';retryButton.style.cssText='max-width:240px;background:#176b50;';retryButton.onclick=()=>showConversationCourse(dashboard,courseId,courseName);message.appendChild(retryButton);
     return;
   }
   if (!modules || modules.length === 0) {
@@ -5464,6 +5532,7 @@ if (adminPaymentsToggle && adminPaymentsDetails) {
 
 document.getElementById('refreshPaymentRequestsBtn')?.addEventListener('click', loadPaymentAdmin);
 document.getElementById('refreshGuestAdminBtn')?.addEventListener('click', loadGuestAdminRequests);
+document.getElementById('refreshAppVisitorStatsBtn')?.addEventListener('click', () => window.__ctlpLoadAppVisitorStats?.());
 
   // RESTORE LOGIN SESSION AFTER PAGE REFRESH
 (async function restoreLoginSession() {
@@ -5477,6 +5546,8 @@ document.getElementById('refreshGuestAdminBtn')?.addEventListener('click', loadG
 
   if (session && session.user) {
     await handleLogin(session.user);
+  } else {
+    await recordAppVisit();
   }
 })();
 // Expose only the book-library actions needed by the classic admin-panel script.
@@ -5492,6 +5563,13 @@ window.__ctlpUploadPersianWordCard = uploadPersianWordCard;
   <h2>آؤ فارسی سیکھیں</h2>
   <h3>Admin Panel</h3>
   <p>خوش آمدید، آپ ایپ کے منتظم ہیں۔</p>
+  <div class="card" id="appVisitorAdminSection" style="margin:14px 0;">
+    <h3>👥 ایپ کے وزٹرز</h3>
+    <p id="appVisitorAdminTotal" aria-live="polite">وزٹرز کی تعداد لوڈ ہو رہی ہے…</p>
+    <p>فہرست صرف Admin کو دکھائی دیتی ہے۔ تازہ ترین 100 وزٹرز دکھائے جائیں گے؛ Guest وزٹر کو نام کے بجائے Guest کے طور پر دکھایا جائے گا۔</p>
+    <button id="refreshAppVisitorStatsBtn" type="button" style="background:#52645b;">وزٹر فہرست تازہ کریں</button>
+    <div id="appVisitorAdminList"></div>
+  </div>
   <div class="card" id="persianBooksAdminSection" style="margin:14px 0;">
     <button id="togglePersianBooksAdmin" type="button" aria-expanded="false" style="width:100%;text-align:right;background:#176b50;">📚 فارسی PDF کتابوں کا انتظام — فولڈر کھولیں</button>
     <div id="persianBooksAdminContent" hidden style="padding-top:14px;">
@@ -6220,6 +6298,26 @@ document.getElementById('togglePersianWordGalleryAdmin')?.addEventListener('clic
 });
 document.getElementById('persianWordCardForm')?.addEventListener('submit',event=>event.preventDefault());
 document.getElementById('refreshPersianWordGalleryAdminBtn')?.addEventListener('click',()=>window.__ctlpLoadPersianWordGalleryAdmin());
+</script>
+
+<script>
+let ctlpPendingInstallPrompt=null;
+const ctlpInstallButton=document.getElementById('pwaInstallButton');
+const ctlpActionStatus=document.getElementById('appActionStatus');
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();ctlpPendingInstallPrompt=event;if(ctlpInstallButton)ctlpInstallButton.textContent='📲 ابھی ایپ انسٹال کریں';});
+window.addEventListener('appinstalled',()=>{ctlpPendingInstallPrompt=null;if(ctlpActionStatus)ctlpActionStatus.textContent='ایپ کامیابی سے انسٹال ہو گئی۔';});
+ctlpInstallButton?.addEventListener('click',async()=>{
+  if(ctlpPendingInstallPrompt){await ctlpPendingInstallPrompt.prompt();const result=await ctlpPendingInstallPrompt.userChoice;ctlpPendingInstallPrompt=null;if(ctlpActionStatus)ctlpActionStatus.textContent=result?.outcome==='accepted'?'ایپ انسٹال کرنے کا عمل شروع ہو گیا۔':'انسٹال منسوخ کر دیا گیا۔';return;}
+  if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){if(ctlpActionStatus)ctlpActionStatus.textContent='یہ ایپ پہلے ہی انسٹال ہے۔';return;}
+  if(ctlpActionStatus)ctlpActionStatus.textContent='Android: Chrome کے ⋮ مینو سے “Install app” یا “Add to Home screen” منتخب کریں۔ iPhone: Safari کے Share بٹن سے “Add to Home Screen” منتخب کریں۔ انسٹال کا اختیار نہ آئے تو فون اور browser کا نام Admin کو بھیجیں۔';
+});
+document.getElementById('appUpdateButton')?.addEventListener('click',async event=>{
+  const button=event.currentTarget;button.disabled=true;button.textContent='⏳ اپڈیٹ دیکھی جا رہی ہے…';
+  if(ctlpActionStatus)ctlpActionStatus.textContent='تازہ فائل حاصل کی جا رہی ہے…';
+  try{if('serviceWorker'in navigator){const registration=await navigator.serviceWorker.getRegistration('./');if(registration)await registration.update();}}catch(_){ }
+  const freshUrl=new URL(window.location.href);freshUrl.searchParams.set('ctlp_update',String(Date.now()));
+  window.setTimeout(()=>window.location.replace(freshUrl.href),350);
+});
 </script>
 
 </body>
