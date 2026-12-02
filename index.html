@@ -698,6 +698,17 @@ body[data-theme="night"] #adminPanel input[type="file"]{background:#14221e;borde
 }
 
 </style>
+
+<style id="dashboard-bottom-actions-style">
+.app-global-actions{display:none;width:100%;max-width:none;margin:24px 0 0;padding:14px 0 0;border-top:1px solid #dce7df;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;box-sizing:border-box}
+#studentDashboard .app-global-actions{display:flex}
+.app-global-actions button{flex:0 0 auto;width:auto;max-width:none;min-width:155px;margin:0}
+.app-global-actions #appActionStatus{order:3;flex:1 0 100%;text-align:right;margin:0}
+.app-global-actions #appVisitorCounter{order:2;margin-inline-start:auto;flex:0 0 auto}
+#studentDashboard .dashboard-course-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+#studentDashboard #guestPersianBooksBtn{background:linear-gradient(145deg,#7b5ab4,#55388c)!important}
+@media(max-width:520px){.app-global-actions{justify-content:space-between}.app-global-actions button{flex:1 1 calc(50% - 8px);min-width:0;padding:10px 8px!important;font-size:13px}.app-global-actions #appVisitorCounter{margin-inline-start:auto}}
+</style>
 </head>
 <body>
 
@@ -712,7 +723,7 @@ body[data-theme="night"] #adminPanel input[type="file"]{background:#14221e;borde
   </div>
 </header>
 
-<div class="app-global-actions" role="group" aria-label="ایپ کے اختیارات">
+<div id="appGlobalActions" class="app-global-actions" role="group" aria-label="ایپ کے اختیارات">
   <button id="appUpdateButton" type="button">🔄 نئی اپڈیٹ چیک کریں</button>
   <button id="pwaInstallButton" type="button">📲 ایپ انسٹال کریں</button>
   <p id="appActionStatus" role="status" aria-live="polite"></p>
@@ -1170,6 +1181,8 @@ function showGuestDashboard() {
   guestModeActive = true;
   activeStudentId = null;
   document.body.classList.remove('authenticated');
+  const retainedGlobalActions = document.getElementById('appGlobalActions');
+  if (retainedGlobalActions) document.querySelector('main').appendChild(retainedGlobalActions);
   document.querySelectorAll('main > .card').forEach(card => { card.style.display = 'none'; });
   document.querySelectorAll('#studentDashboard').forEach(item => item.remove());
   const dashboard = document.createElement('div');
@@ -1208,6 +1221,7 @@ function showGuestDashboard() {
     <div class="reg-course-grid dashboard-course-grid">
       <button id="guestGrammarBtn" class="reg-course-button dashboard-course-button dashboard-color-tile" data-tile-icon="📘" type="button"><strong>فارسی گرامر</strong><span>مفت تعارف اور دستیاب اسباق</span></button>
       <button id="guestConversationBtn" class="reg-course-button dashboard-course-button dashboard-color-tile" data-tile-icon="🗣️" type="button"><strong>فارسی گفتگو</strong><span>مینا کی کتابیں اور گفتگو کے اسباق</span></button>
+      <button id="guestPersianBooksBtn" class="reg-course-button dashboard-course-button dashboard-color-tile" data-tile-icon="📚" type="button"><strong>فارسی PDF کتابیں</strong><span>کتابوں کے فولڈر کھولیں</span></button>
     </div>
     <div class="reg-course-grid dashboard-tools-grid">
       <button id="guestVocabBtn" class="reg-course-button dashboard-tool-button dashboard-color-tile" data-tile-icon="📖" type="button"><strong>فارسی لغت</strong><span>فارسی اور اردو معنی تلاش کریں</span></button>
@@ -1215,7 +1229,6 @@ function showGuestDashboard() {
     </div>
     <div class="dashboard-library-grid">
       <button id="guestFavoritesBtn" class="dashboard-library-tile" data-tile-icon="⭐" type="button">پسندیدہ اسباق</button>
-      <button id="guestPersianBooksBtn" class="dashboard-library-tile" data-tile-icon="📚" type="button">فارسی PDF کتابیں</button>
       <button id="guestPersianWordGalleryBtn" class="dashboard-library-tile" data-tile-icon="🖼️" type="button">تصویری الفاظ اور آڈیو</button>
       <button id="guestShareAppBtn" class="dashboard-library-tile" data-tile-icon="📤" type="button">ایپ شیئر کریں</button>
       <button id="guestFeedbackToggle" class="dashboard-library-tile" data-tile-icon="💬" type="button" aria-expanded="false" aria-controls="guestFeedbackPanel">اپنی رائے دیں</button>
@@ -1247,6 +1260,8 @@ function showGuestDashboard() {
     <div class="card student-dashboard-contact"><h3>📞 ہم سے رابطہ</h3><p>WhatsApp: 00923049788712</p><a href="https://wa.me/923049788712" target="_blank" rel="noopener noreferrer">WhatsApp پر رابطہ کریں</a></div>
   `;
   document.querySelector('main').prepend(dashboard);
+  const globalActions = document.getElementById('appGlobalActions');
+  if (globalActions) dashboard.appendChild(globalActions);
   recordAppVisit();
   updateStudentCalendarClock();
   if (studentClockInterval) clearInterval(studentClockInterval);
@@ -2490,7 +2505,7 @@ function showPersianConversationLesson01() {
 async function openPersianReference(type) {
   const dashboard = document.getElementById('studentDashboard');
   const view = dashboard.querySelector('#persianReferenceView');
-  dashboard.querySelectorAll(':scope > section, :scope > h2, :scope > h3, :scope > p, :scope > hr, :scope > div').forEach(el => { if (el !== view) el.hidden = true; });
+  dashboard.querySelectorAll(':scope > section, :scope > h2, :scope > h3, :scope > p, :scope > hr, :scope > div').forEach(el => { if (el !== view && !el.classList.contains('app-global-actions')) el.hidden = true; });
   view.hidden = false;
   const heading = dashboard.querySelector('#persianReferenceHeading');
   const search = dashboard.querySelector('#persianReferenceSearch');
