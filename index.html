@@ -103,6 +103,8 @@ body[data-theme="night"] .masdar-table td{border-color:#465a50}
 .app-global-actions #appUpdateButton{background:#176b50}
 .app-global-actions #pwaInstallButton{background:#345b75}
 .app-global-actions p{flex-basis:100%;margin:0;text-align:center;line-height:1.7;font-size:13px}
+#appVisitorCounter{flex:0 0 auto;width:auto;min-width:64px;padding:7px 14px;border:1px solid #dce7df;border-radius:999px;background:#f3f8f4;color:#17483d;font-size:16px;font-weight:800;direction:ltr}
+.app-visitor-count-pill{display:inline-flex;align-items:center;justify-content:center;min-width:64px;padding:7px 14px;border:1px solid #dce7df;border-radius:999px;background:#f3f8f4;color:#17483d;font-size:16px;font-weight:800;direction:ltr}
 .app-visitor-admin-row{padding:10px 12px;margin:8px 0;border:1px solid #dce7df;border-radius:10px;background:#fff;line-height:1.8}
 body[data-theme="night"] .app-visitor-admin-row{background:#202f2a;border-color:#465a50}
 .study-flashcard{padding:26px 18px;text-align:center;border:1px solid #d7e4d8;border-radius:18px;background:linear-gradient(145deg,#f5fbf5,#fff9e9);}
@@ -714,7 +716,7 @@ body[data-theme="night"] #adminPanel input[type="file"]{background:#14221e;borde
   <button id="appUpdateButton" type="button">🔄 نئی اپڈیٹ چیک کریں</button>
   <button id="pwaInstallButton" type="button">📲 ایپ انسٹال کریں</button>
   <p id="appActionStatus" role="status" aria-live="polite"></p>
-  <p id="appVisitorCounter" aria-live="polite">وزٹرز کی تعداد لوڈ ہو رہی ہے…</p>
+  <p id="appVisitorCounter" role="status" aria-label="وزٹرز کی تعداد لوڈ ہو رہی ہے" title="ایپ وزٹرز کی تعداد" aria-live="polite">👁️ —</p>
 </div>
 
 <main>
@@ -788,10 +790,10 @@ async function recordAppVisit() {
     const {data,error}=await supabase.rpc('record_app_visit',{p_visitor_token:getGuestDeviceToken()});
     if(error)throw error;
     const count=Number(data)||0;
-    document.querySelectorAll('#appVisitorCounter,[data-app-visitor-count]').forEach(node=>{node.textContent=`اب تک ${count.toLocaleString('ur-PK')} وزٹرز اس ایپ کو دیکھ چکے ہیں`;});
+    document.querySelectorAll('#appVisitorCounter,[data-app-visitor-count]').forEach(node=>{node.textContent=`👁️ ${count.toLocaleString('ur-PK')}`;node.setAttribute('aria-label',`اب تک ${count.toLocaleString('ur-PK')} وزٹرز`);});
     return count;
   }catch(error){
-    if(counter)counter.textContent='وزٹرز کی گنتی کے لیے Admin کو ایک مرتبہ Supabase setup مکمل کرنا ہوگا۔';
+    if(counter){counter.textContent='👁️ —';counter.setAttribute('aria-label','وزٹرز کی گنتی دستیاب نہیں');counter.title='وزٹر گنتی کے لیے Supabase setup درکار ہے';}
     return null;
   }
 }
@@ -806,7 +808,8 @@ async function loadAppVisitorStats() {
     supabase.from('app_visit_stats').select('visitor_key',{count:'exact',head:true})
   ]);
   if(error){total.textContent='وزٹرز کا ریکارڈ دستیاب نہیں۔ پہلے ساتھ دی گئی SQL فائل Supabase SQL Editor میں چلائیں۔';list.textContent='';return;}
-  total.textContent=`اب تک کل ${Number(count||0).toLocaleString('ur-PK')} منفرد وزٹرز درج ہیں۔`;
+  total.textContent=`👁️ ${Number(count||0).toLocaleString('ur-PK')}`;
+  total.classList.add('app-visitor-count-pill');
   const ids=[...new Set(rows.map(row=>row.student_id).filter(Boolean))];
   let profiles=[];
   if(ids.length){const result=await supabase.from('profiles').select('id,full_name').in('id',ids);if(!result.error)profiles=result.data||[];}
