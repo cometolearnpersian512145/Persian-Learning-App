@@ -706,6 +706,10 @@ body[data-theme="night"] #adminPanel input[type="file"]{background:#14221e;borde
 .app-global-actions #appActionStatus{order:3;flex:1 0 100%;text-align:right;margin:0}
 .app-global-actions #appVisitorCounter{order:2;margin-inline-start:auto;flex:0 0 auto}
 #studentDashboard .dashboard-course-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+#studentDashboard .dashboard-bottom-tools{margin-top:26px;padding-top:18px;border-top:1px solid #dce7df}
+#studentDashboard .dashboard-bottom-tools .dashboard-library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+#studentDashboard .dashboard-bottom-tools .dashboard-library-tile{min-height:66px;font-size:16px}
+#studentDashboard #guestPersianWordGalleryBtn{background:linear-gradient(145deg,#287b91,#18566c)!important}
 #studentDashboard #guestPersianBooksBtn{background:linear-gradient(145deg,#7b5ab4,#55388c)!important}
 @media(max-width:520px){.app-global-actions{justify-content:space-between}.app-global-actions button{flex:1 1 calc(50% - 8px);min-width:0;padding:10px 8px!important;font-size:13px}.app-global-actions #appVisitorCounter{margin-inline-start:auto}}
 </style>
@@ -800,7 +804,9 @@ async function recordAppVisit() {
   try{
     const {data,error}=await supabase.rpc('record_app_visit',{p_visitor_token:getGuestDeviceToken()});
     if(error)throw error;
-    const count=Number(data)||0;
+    const rawCount = (data && typeof data === 'object') ? (data.total_visitors ?? data.count ?? data.record_app_visit) : data;
+    const count=Number(rawCount);
+    if(!Number.isFinite(count))throw new Error('Visitor count function returned no numeric count');
     document.querySelectorAll('#appVisitorCounter,[data-app-visitor-count]').forEach(node=>{node.textContent=`👁️ ${count.toLocaleString('ur-PK')}`;node.setAttribute('aria-label',`اب تک ${count.toLocaleString('ur-PK')} وزٹرز`);});
     return count;
   }catch(error){
@@ -916,8 +922,76 @@ async function showPersianBooksLibrary(dashboard) {
   const message = view.querySelector('.persian-library-message');
   categories.hidden = false; folder.hidden = true; message.textContent = '';
   categories.innerHTML = '';
+
+  // Built-in six-book Persian-to-Persian text collection (does not depend on PDF uploads or SQL tables).
+  const builtInBooksButton = document.createElement('button');
+  builtInBooksButton.type = 'button';
+  builtInBooksButton.className = 'persian-library-category';
+  builtInBooksButton.textContent = '📚 آموزش زبان فارسی به فارسی — ۶ کتاب، ۱۷۹ درس';
+  builtInBooksButton.onclick = () => {
+    categories.hidden = true;
+    folder.hidden = false;
+    view.querySelector('.persian-library-folder-title').textContent = 'آموزش زبان فارسی به فارسی';
+    message.textContent = '';
+    booksHost.innerHTML = '';
+    const dataNode = document.getElementById('farsiFarsiLessonData');
+    let builtInBooks = [];
+    try { builtInBooks = JSON.parse(dataNode?.textContent || '[]'); } catch (_) {}
+    if (!builtInBooks.length) {
+      message.textContent = 'چھ کتابوں کا متن اس فائل میں موجود نہیں ملا۔ تازہ ایپ فائل دوبارہ اپ لوڈ کریں۔';
+      return;
+    }
+    const bookList = document.createElement('div');
+    bookList.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;';
+    const lessonList = document.createElement('div');
+    lessonList.hidden = true;
+    const reader = document.createElement('div');
+    reader.hidden = true;
+    booksHost.append(bookList, lessonList, reader);
+    const backBooks = () => { lessonList.hidden = true; reader.hidden = true; bookList.hidden = false; };
+    builtInBooks.forEach(book => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'persian-library-category';
+      b.textContent = `${book.name} — ${book.lessons.length} اسباق`;
+      b.onclick = () => {
+        bookList.hidden = true; reader.hidden = true; lessonList.hidden = false;
+        lessonList.innerHTML = '';
+        const back = document.createElement('button');
+        back.type = 'button'; back.textContent = '← واپس کتابوں کی فہرست';
+        back.onclick = backBooks; lessonList.appendChild(back);
+        const heading = document.createElement('h3'); heading.textContent = `${book.name} — اسباق`; lessonList.appendChild(heading);
+        const list = document.createElement('div');
+        list.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;';
+        lessonList.appendChild(list);
+        book.lessons.forEach((lesson, i) => {
+          const lb = document.createElement('button');
+          lb.type = 'button'; lb.className = 'persian-library-category';
+          lb.textContent = `درس ${i+1}: ${lesson.title}`;
+          lb.onclick = () => {
+            lessonList.hidden = true; reader.hidden = false; reader.innerHTML = '';
+            const rb = document.createElement('button');
+            rb.type = 'button'; rb.textContent = '← واپس اسباق';
+            rb.onclick = () => { reader.hidden = true; lessonList.hidden = false; };
+            const title = document.createElement('h3');
+            title.textContent = `${book.name} — درس ${i+1}: ${lesson.title}`;
+            const text = document.createElement('div');
+            text.dir = 'rtl'; text.lang = 'fa'; text.textContent = lesson.text;
+            text.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;line-height:2.1;font-size:18px;padding:14px;background:#fffdf7;border:1px solid #e4e0d5;border-radius:10px;color:#222;font-family:'Noto Nastaliq Urdu','Vazirmatn',serif;";
+            reader.append(rb, title, text);
+            reader.scrollIntoView({behavior:'smooth',block:'start'});
+          };
+          list.appendChild(lb);
+        });
+      };
+      bookList.appendChild(b);
+    });
+  };
+  categories.appendChild(builtInBooksButton);
+
   const {data:categoryRows,error:categoryError}=await supabase.from('persian_library_folders').select('id,name,sort_order').order('sort_order').order('name');
-  if(categoryError){message.textContent='کتابوں کے فولڈر حاصل نہیں ہو سکے۔ Supabase کا نیا setup SQL چلائیں۔';return;}
+  if(categoryError){
+    message.textContent='آن لائن PDF فولڈر لوڈ نہیں ہوئے؛ تاہم آموزش زبان فارسی به فارسی کی چھ کتابیں اوپر دستیاب ہیں۔';
+  }
   (categoryRows||[]).forEach(category => {
     const button=document.createElement('button'); button.type='button'; button.className='persian-library-category'; button.textContent=`📁 ${category.name}`;
     button.onclick=async()=>{
@@ -1222,16 +1296,19 @@ function showGuestDashboard() {
       <button id="guestGrammarBtn" class="reg-course-button dashboard-course-button dashboard-color-tile" data-tile-icon="📘" type="button"><strong>فارسی گرامر</strong><span>مفت تعارف اور دستیاب اسباق</span></button>
       <button id="guestConversationBtn" class="reg-course-button dashboard-course-button dashboard-color-tile" data-tile-icon="🗣️" type="button"><strong>فارسی گفتگو</strong><span>مینا کی کتابیں اور گفتگو کے اسباق</span></button>
       <button id="guestPersianBooksBtn" class="reg-course-button dashboard-course-button dashboard-color-tile" data-tile-icon="📚" type="button"><strong>فارسی PDF کتابیں</strong><span>کتابوں کے فولڈر کھولیں</span></button>
+      <button id="guestPersianWordGalleryBtn" class="reg-course-button dashboard-course-button dashboard-color-tile" data-tile-icon="🖼️" type="button"><strong>تصویری الفاظ اور آڈیو</strong><span>تصویروں کے ساتھ فارسی الفاظ اور آوازیں</span></button>
     </div>
     <div class="reg-course-grid dashboard-tools-grid">
       <button id="guestVocabBtn" class="reg-course-button dashboard-tool-button dashboard-color-tile" data-tile-icon="📖" type="button"><strong>فارسی لغت</strong><span>فارسی اور اردو معنی تلاش کریں</span></button>
       <button id="guestMasdarBtn" class="reg-course-button dashboard-tool-button dashboard-color-tile" data-tile-icon="📝" type="button"><strong>فارسی مصادر</strong><span>مصادر اور گردان کی معلومات</span></button>
     </div>
-    <div class="dashboard-library-grid">
-      <button id="guestFavoritesBtn" class="dashboard-library-tile" data-tile-icon="⭐" type="button">پسندیدہ اسباق</button>
-      <button id="guestPersianWordGalleryBtn" class="dashboard-library-tile" data-tile-icon="🖼️" type="button">تصویری الفاظ اور آڈیو</button>
-      <button id="guestShareAppBtn" class="dashboard-library-tile" data-tile-icon="📤" type="button">ایپ شیئر کریں</button>
-      <button id="guestFeedbackToggle" class="dashboard-library-tile" data-tile-icon="💬" type="button" aria-expanded="false" aria-controls="guestFeedbackPanel">اپنی رائے دیں</button>
+    <div class="dashboard-bottom-tools">
+      <div class="student-dashboard-section-heading"><span>⚙️</span><div><h3>مزید سہولیات</h3><p>پسندیدہ اسباق، ایپ شیئر اور اپنی رائے</p></div></div>
+      <div class="dashboard-library-grid">
+        <button id="guestFavoritesBtn" class="dashboard-library-tile" data-tile-icon="⭐" type="button">پسندیدہ اسباق</button>
+        <button id="guestShareAppBtn" class="dashboard-library-tile" data-tile-icon="📤" type="button">ایپ شیئر کریں</button>
+        <button id="guestFeedbackToggle" class="dashboard-library-tile" data-tile-icon="💬" type="button" aria-expanded="false" aria-controls="guestFeedbackPanel">اپنی رائے دیں</button>
+      </div>
     </div>
     <section id="guestFeedbackPanel" class="card" hidden style="padding:16px;box-shadow:none;border:1px solid #dce7df;">
       <h3>💬 اپنی قیمتی رائے، مشورہ یا مسئلہ لکھیں</h3>
