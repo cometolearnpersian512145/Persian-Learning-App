@@ -775,8 +775,31 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./service-worker.js', { scope: './', updateViaCache: 'none' }).then(registration=>registration.update().catch(()=>{})).catch(() => {});
+    // Version the worker URL so browsers check for the refreshed app shell and embedded books.
+    navigator.serviceWorker.register('./service-worker.js?v=20261203-farsi-books', { scope: './', updateViaCache: 'none' })
+      .then(registration => registration.update().catch(() => {}))
+      .catch(() => {});
   }, { once: true });
+}
+
+// Read the six embedded Persian-to-Persian books once and reuse the validated data.
+let ctlpFarsiFarsiBooksCache = null;
+function getCtlpFarsiFarsiBooks() {
+  if (Array.isArray(ctlpFarsiFarsiBooksCache)) return ctlpFarsiFarsiBooksCache;
+  const node = document.getElementById('farsiFarsiLessonData');
+  if (!node) {
+    console.error('Embedded Persian book data node was not found in the loaded document.');
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(node.textContent || '[]');
+    if (!Array.isArray(parsed)) throw new Error('Embedded book data is not an array.');
+    ctlpFarsiFarsiBooksCache = parsed.filter(book => book && Array.isArray(book.lessons));
+    return ctlpFarsiFarsiBooksCache;
+  } catch (error) {
+    console.error('Could not parse embedded Persian book data:', error);
+    return [];
+  }
 }
 window.__ctlpSupabaseReferenceInsert = async payload => await supabase.from('persian_reference_entries').insert(payload);
 window.__ctlpSupabaseReferenceUpdate = async (id,payload) => await supabase.from('persian_reference_entries').update(payload).eq('id',id);
@@ -934,9 +957,7 @@ async function showPersianBooksLibrary(dashboard) {
     view.querySelector('.persian-library-folder-title').textContent = 'آموزش زبان فارسی به فارسی';
     message.textContent = '';
     booksHost.innerHTML = '';
-    const dataNode = document.getElementById('farsiFarsiLessonData');
-    let builtInBooks = [];
-    try { builtInBooks = JSON.parse(dataNode?.textContent || '[]'); } catch (_) {}
+    const builtInBooks = getCtlpFarsiFarsiBooks();
     if (!builtInBooks.length) {
       message.textContent = 'چھ کتابوں کا متن اس فائل میں موجود نہیں ملا۔ تازہ ایپ فائل دوبارہ اپ لوڈ کریں۔';
       return;
@@ -3753,7 +3774,10 @@ document.getElementById('backToStudentDashboard').onclick = returnToDashboard;
   };
 
   // آموزش زبان فارسی به فارسی — چھ کتاب، تمام اسباق کی اصل متن کے ساتھ
-  const farsiFarsiBooksData = JSON.parse(document.getElementById('farsiFarsiLessonData').textContent);
+  const farsiFarsiBooksData = getCtlpFarsiFarsiBooks();
+  if (!farsiFarsiBooksData.length) {
+    throw new Error('فارسی سے فارسی کی چھ کتابوں کا ڈیٹا لوڈ نہیں ہو سکا۔ صفحہ تازہ کریں۔');
+  }
   const farsiFarsiCard = document.createElement('div');
   farsiFarsiCard.className = 'card';
   farsiFarsiCard.style.cssText = 'margin:15px 0;padding:18px;border:1px solid #d8e4dc;';
