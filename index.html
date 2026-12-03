@@ -701,6 +701,32 @@ body[data-theme="night"] #adminPanel input[type="file"]{background:#14221e;borde
 /* Visitor total is intentionally visible only inside the student dashboard. */
 #appGlobalActions #appVisitorCounter{display:none!important}
 #adminPanel .app-visitor-count-pill,#adminPanel [data-app-visitor-count]{display:none!important}
+
+/* Persian practice hub */
+.persian-practice-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.persian-practice-tile{min-height:150px;border:2px solid #9b6ab7;border-radius:22px;background:linear-gradient(145deg,#61218d,#37106d);color:#fff;font-size:20px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:0 5px 14px #18052c55}
+.persian-practice-tile .tile-icon{font-size:48px;line-height:1.2}
+.persian-practice-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 18px}
+.persian-practice-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.persian-practice-actions button,.persian-practice-back,.persian-practice-quiz button{border:0;border-radius:14px;padding:12px 18px;font-weight:800}
+.persian-practice-actions .primary{background:#ffd21c;color:#24123b}
+.persian-practice-actions .secondary{background:#8d28b4;color:white}
+.persian-alphabet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.persian-letter-card{background:linear-gradient(145deg,#5d1a88,#3b116e);border:1px solid #8a55aa;border-radius:18px;padding:12px;color:#fff;min-width:0}
+.persian-letter-forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center}
+.persian-letter-forms small{font-size:11px;opacity:.9}
+.persian-letter-forms strong{display:block;font-family:Vazirmatn,serif;font-size:29px;line-height:1.8}
+.persian-letter-footer{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.persian-letter-footer strong{font-size:22px}
+.persian-letter-speak{border:0;border-radius:50%;width:42px;height:42px;background:#7f29a7;color:#fff;font-size:22px}
+.persian-practice-quiz{padding:18px;border-radius:20px;background:linear-gradient(145deg,#54207d,#32105e);color:#fff;text-align:center}
+.persian-practice-quiz .quiz-target{font-family:Vazirmatn,serif;font-size:58px;margin:12px}
+.persian-practice-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.persian-practice-options button{background:#f7e9ff;color:#32105e;min-height:52px}
+.persian-practice-options button.correct{background:#b8f2c6;color:#14532d}
+.persian-practice-options button.wrong{background:#ffd2d2;color:#7f1d1d}
+@media(max-width:520px){.persian-alphabet-grid{grid-template-columns:1fr}.persian-practice-tile{min-height:132px}.persian-letter-forms strong{font-size:26px}}
+
 </style>
 
 <style id="dashboard-bottom-actions-style">
@@ -1638,13 +1664,13 @@ function ensureStudentUtilityControls() {
     controls = document.createElement('div');
     controls.id = 'studentUtilityControls';
     controls.className = 'student-utility-controls';
-    controls.innerHTML = '<button id="themeDayButton" type="button">☀ دن</button><button id="themeNightButton" type="button">🌙 رات</button><button id="studentFavoritesButton" type="button">⭐ پسندیدہ (0)</button><button id="studentResumeButton" type="button" disabled>▶ آخری سبق</button><button id="studentPracticeButton" type="button">🧠 لغت کی مشق</button><button id="studentReportButton" type="button">📊 تعلیمی رپورٹ</button><button id="studentOfflineButton" type="button">⬇ آف لائن مواد</button><button id="studentTextSmaller" type="button" aria-label="متن چھوٹا کریں">A−</button><button id="studentTextLarger" type="button" aria-label="متن بڑا کریں">A+</button>';
+    controls.innerHTML = '<button id="themeDayButton" type="button">☀ دن</button><button id="themeNightButton" type="button">🌙 رات</button><button id="studentFavoritesButton" type="button">⭐ پسندیدہ (0)</button><button id="studentResumeButton" type="button" disabled>▶ آخری سبق</button><button id="studentPracticeButton" type="button">🎯 Practice فارسی</button><button id="studentReportButton" type="button">📊 تعلیمی رپورٹ</button><button id="studentOfflineButton" type="button">⬇ آف لائن مواد</button><button id="studentTextSmaller" type="button" aria-label="متن چھوٹا کریں">A−</button><button id="studentTextLarger" type="button" aria-label="متن بڑا کریں">A+</button>';
     main.prepend(controls);
     controls.querySelector('#themeDayButton').onclick = () => applyStudentTheme('day');
     controls.querySelector('#themeNightButton').onclick = () => applyStudentTheme('night');
     controls.querySelector('#studentFavoritesButton').onclick = showStudentFavorites;
     controls.querySelector('#studentResumeButton').onclick = resumeLastLesson;
-    controls.querySelector('#studentPracticeButton').onclick = showVocabularyPractice;
+    controls.querySelector('#studentPracticeButton').onclick = showPersianPracticeHome;
     controls.querySelector('#studentReportButton').onclick = showLearningReport;
     controls.querySelector('#studentOfflineButton').onclick = showOfflineLessons;
     controls.querySelector('#studentTextSmaller').onclick = () => changeStudentTextSize(-1);
@@ -1657,6 +1683,69 @@ function ensureStudentUtilityControls() {
   resumeButton.disabled = !lastLesson;
   applyStudentTextSize(Number(localStorage.getItem('ctlp-text-size') || 0));
   applyStudentTheme(localStorage.getItem('ctlp-theme') || 'day');
+}
+
+
+const PERSIAN_PRACTICE_DATA = {
+  alphabet: [
+    ['ا','ا','ـا','ـا','ا','alef'],['ب','ب','ـب','ـبـ','بـ','be'],['پ','پ','ـپ','ـپـ','پـ','pe'],
+    ['ت','ت','ـت','ـتـ','تـ','te'],['ث','ث','ـث','ـثـ','ثـ','se'],['ج','ج','ـج','ـجـ','جـ','jim'],
+    ['چ','چ','ـچ','ـچـ','چـ','che'],['ح','ح','ـح','ـحـ','حـ','he'],['خ','خ','ـخ','ـخـ','خـ','khe'],
+    ['د','د','ـد','ـد','د','dal'],['ذ','ذ','ـذ','ـذ','ذ','zal'],['ر','ر','ـر','ـر','ر','re'],
+    ['ز','ز','ـز','ـز','ز','ze'],['ژ','ژ','ـژ','ـژ','ژ','zhe'],['س','س','ـس','ـسـ','سـ','sin'],
+    ['ش','ش','ـش','ـشـ','شـ','shin'],['ص','ص','ـص','ـصـ','صـ','sad'],['ض','ض','ـض','ـضـ','ضـ','zad'],
+    ['ط','ط','ـط','ـطـ','طـ','ta'],['ظ','ظ','ـظ','ـظـ','ظـ','za'],['ع','ع','ـع','ـعـ','عـ','eyn'],
+    ['غ','غ','ـغ','ـغـ','غـ','gheyn'],['ف','ف','ـف','ـفـ','فـ','fe'],['ق','ق','ـق','ـقـ','قـ','ghaf'],
+    ['ک','ک','ـک','ـکـ','کـ','kaf'],['گ','گ','ـگ','ـگـ','گـ','gaf'],['ل','ل','ـل','ـلـ','لـ','lam'],
+    ['م','م','ـم','ـمـ','مـ','mim'],['ن','ن','ـن','ـنـ','نـ','nun'],['و','و','ـو','ـو','و','vav'],
+    ['ه','ه','ـه','ـهـ','هـ','he'],['ی','ی','ـی','ـیـ','یـ','ye']
+  ],
+  numbers: [['۰','sefr'],['۱','yek'],['۲','do'],['۳','se'],['۴','chahar'],['۵','panj'],['۶','shesh'],['۷','haft'],['۸','hasht'],['۹','noh'],['۱۰','dah']],
+  people: [['من','man'],['تو','to'],['او','u'],['ما','ma'],['شما','shoma'],['آنها','anha'],['مادر','madar'],['پدر','pedar'],['برادر','baradar'],['خواهر','khahar'],['دوست','dust'],['معلم','moallem']],
+  colors: [['قرمز','ghermez'],['آبی','abi'],['سبز','sabz'],['زرد','zard'],['سفید','sefid'],['سیاه','siyah'],['نارنجی','narenji'],['صورتی','surati'],['بنفش','banafsh'],['قهوه‌ای','ghahvei']]
+};
+const PERSIAN_PRACTICE_TITLES = {alphabet:'Alphabet — حروفِ تہجی',numbers:'Numbers — اعداد',people:'People — اشخاص',colors:'Colors — رنگ'};
+
+function showPersianPracticeHome(){
+  const d=document.getElementById('studentDashboard');if(!d)return;
+  d.innerHTML='<button type="button" class="persian-practice-back" id="persianPracticeBack">← ڈیش بورڈ</button><h2 style="text-align:center">🎯 Practice فارسی</h2><p style="text-align:center">اپنی پسند کا موضوع منتخب کریں</p><div class="persian-practice-home"><button class="persian-practice-tile" data-kind="alphabet"><span class="tile-icon">ا ب پ</span>Alphabet</button><button class="persian-practice-tile" data-kind="numbers"><span class="tile-icon">۱۲۳</span>Numbers</button><button class="persian-practice-tile" data-kind="people"><span class="tile-icon">👨‍👩‍👧</span>People</button><button class="persian-practice-tile" data-kind="colors"><span class="tile-icon">🎨</span>Colors</button></div><button type="button" id="oldVocabPractice" class="persian-practice-back">🧠 لغت کی مشق</button>';
+  d.querySelector('#persianPracticeBack').onclick=returnToDashboard;
+  d.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>showPersianPracticeCategory(b.dataset.kind));
+  d.querySelector('#oldVocabPractice').onclick=showVocabularyPractice;
+}
+function showPersianPracticeCategory(kind){
+  const d=document.getElementById('studentDashboard');if(!d)return;
+  const data=PERSIAN_PRACTICE_DATA[kind];if(!data)return;
+  const isAlphabet=kind==='alphabet';
+  d.innerHTML='<button type="button" class="persian-practice-back" id="practiceCategoryBack">← تمام موضوعات</button><div class="persian-practice-header"><h2>'+PERSIAN_PRACTICE_TITLES[kind]+'</h2><span>'+data.length+' items</span></div>'+
+    (isAlphabet?'<div class="persian-practice-actions"><button class="primary" id="alphabetPlayAll">▶ Play All — پورا حروفِ تہجی سنیں</button><button class="secondary" id="alphabetPractice">✍ Practice</button></div>':'<div class="persian-practice-actions"><button class="primary" id="categoryPlayAll">▶ Play All</button><button class="secondary" id="categoryPractice">✍ Practice</button></div>')+
+    '<div class="persian-alphabet-grid" id="practiceItems"></div>';
+  d.querySelector('#practiceCategoryBack').onclick=showPersianPracticeHome;
+  const grid=d.querySelector('#practiceItems');
+  if(isAlphabet){
+    grid.innerHTML=data.map((x,i)=>'<article class="persian-letter-card"><div class="persian-letter-forms"><div><small>Isolated</small><strong>'+x[1]+'</strong></div><div><small>Final</small><strong>'+x[2]+'</strong></div><div><small>Medial</small><strong>'+x[3]+'</strong></div><div><small>Initial</small><strong>'+x[4]+'</strong></div></div><div class="persian-letter-footer"><strong>'+x[0]+' — '+x[5]+'</strong><button class="persian-letter-speak student-pronunciation-button" data-speak="'+i+'" aria-label="حرف '+x[0]+' سنیں">🔊</button></div></article>').join('');
+  }else{
+    grid.innerHTML=data.map((x,i)=>'<article class="persian-letter-card"><div class="persian-letter-footer"><strong style="font-family:Vazirmatn,serif;font-size:34px">'+x[0]+'</strong><button class="persian-letter-speak student-pronunciation-button" data-speak="'+i+'" aria-label="سنیں">🔊</button></div><p style="text-align:center;margin:4px 0">'+x[1]+'</p></article>').join('');
+  }
+  grid.querySelectorAll('[data-speak]').forEach(b=>b.onclick=()=>speakPersianText(data[Number(b.dataset.speak)][0],b));
+  const play=d.querySelector('#alphabetPlayAll')||d.querySelector('#categoryPlayAll');
+  play.onclick=()=>speakPersianText(data.map(x=>x[0]).join('، '),play);
+  (d.querySelector('#alphabetPractice')||d.querySelector('#categoryPractice')).onclick=()=>startPersianPracticeQuiz(kind);
+}
+function startPersianPracticeQuiz(kind){
+  const d=document.getElementById('studentDashboard');if(!d)return;
+  const data=PERSIAN_PRACTICE_DATA[kind];let index=0,score=0,queue=[...data].sort(()=>Math.random()-.5).slice(0,Math.min(10,data.length));
+  d.innerHTML='<button type="button" class="persian-practice-back" id="quizBack">← واپس</button><h2 style="text-align:center">Practice — '+PERSIAN_PRACTICE_TITLES[kind]+'</h2><div class="persian-practice-quiz" id="practiceQuiz"></div>';
+  d.querySelector('#quizBack').onclick=()=>showPersianPracticeCategory(kind);
+  const card=d.querySelector('#practiceQuiz');
+  function render(){
+    if(index>=queue.length){card.innerHTML='<h2>مشق مکمل ہوگئی! 🌟</h2><p>آپ کا اسکور: '+score+' / '+queue.length+'</p><button id="quizAgain">دوبارہ مشق</button>';card.querySelector('#quizAgain').onclick=()=>startPersianPracticeQuiz(kind);return;}
+    const target=queue[index],opts=[target,...data.filter(x=>x!==target).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
+    const label=kind==='alphabet'?target[5]:target[1];
+    card.innerHTML='<p>سوال '+(index+1)+' / '+queue.length+'</p><div class="quiz-target">'+target[0]+'</div><p>درست تلفظ منتخب کریں</p><div class="persian-practice-options">'+opts.map((x,i)=>'<button data-opt="'+i+'">'+(kind==='alphabet'?x[5]:x[1])+'</button>').join('')+'</div><p id="quizFeedback" aria-live="polite"></p>';
+    card.querySelectorAll('[data-opt]').forEach((b,i)=>b.onclick=()=>{card.querySelectorAll('button[data-opt]').forEach(x=>x.disabled=true);const ok=opts[i]===target;if(ok){score++;b.classList.add('correct');card.querySelector('#quizFeedback').textContent='درست جواب!';}else{b.classList.add('wrong');card.querySelector('#quizFeedback').textContent='درست جواب: '+label;}setTimeout(()=>{index++;render();},850);});
+  }
+  render();
 }
 
 function applyStudentTheme(theme) {
