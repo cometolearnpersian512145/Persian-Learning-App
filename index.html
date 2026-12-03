@@ -697,6 +697,10 @@ body[data-theme="night"] #adminPanel input[type="file"]{background:#14221e;borde
   #adminPanel .reg-view-heading button,#adminPanel .reg-nav-controls button{flex:1 1 145px}
 }
 
+
+/* Visitor total is intentionally visible only inside the student dashboard. */
+#appGlobalActions #appVisitorCounter{display:none!important}
+#adminPanel .app-visitor-count-pill,#adminPanel [data-app-visitor-count]{display:none!important}
 </style>
 
 <style id="dashboard-bottom-actions-style">
@@ -801,20 +805,44 @@ function getGuestDeviceToken() {
   return token;
 }
 
-async function recordAppVisit() {
-  const counter=document.getElementById('appVisitorCounter');
-  try{
-    const {data,error}=await supabase.rpc('record_app_visit',{p_visitor_token:getGuestDeviceToken()});
-    if(error)throw error;
-    const rawCount = (data && typeof data === 'object') ? (data.total_visitors ?? data.count ?? data.record_app_visit) : data;
-    const count=Number(rawCount);
-    if(!Number.isFinite(count))throw new Error('Visitor count function returned no numeric count');
-    document.querySelectorAll('#appVisitorCounter,[data-app-visitor-count]').forEach(node=>{node.textContent=`👁️ ${count.toLocaleString('ur-PK')}`;node.setAttribute('aria-label',`اب تک ${count.toLocaleString('ur-PK')} وزٹرز`);});
-    return count;
-  }catch(error){
-    if(counter){counter.textContent='👁️ —';counter.setAttribute('aria-label','وزٹرز کی گنتی دستیاب نہیں');counter.title='وزٹر گنتی کے لیے Supabase setup درکار ہے';}
-    return null;
+let appVisitPromise=null;
+let appVisitCountThisLoad=null;
+function renderStudentVisitorCount(count){
+  let node=document.querySelector('#studentDashboardVisitorCount');
+  const dashboard=document.getElementById('studentDashboard');
+  if(dashboard&&!node){
+    node=document.createElement('div');
+    node.id='studentDashboardVisitorCount';
+    node.className='app-visitor-count-pill';
+    node.setAttribute('data-app-visitor-count','');
+    node.setAttribute('role','status');
+    node.setAttribute('aria-live','polite');
+    node.style.cssText='margin:0 auto 18px;width:max-content;max-width:100%;text-align:center;';
+    const calendar=dashboard.querySelector('.student-calendar');
+    if(calendar)calendar.insertAdjacentElement('afterend',node);
+    else dashboard.insertBefore(node,dashboard.firstChild);
   }
+  if(node){
+    node.textContent=Number.isFinite(count)?`👁️ ${count.toLocaleString('ur-PK')} وزٹرز`:'👁️ — وزٹرز';
+    node.setAttribute('aria-label',Number.isFinite(count)?`اب تک ${count.toLocaleString('ur-PK')} وزٹرز`:'وزٹرز کی گنتی دستیاب نہیں');
+    if(!Number.isFinite(count))node.title='وزٹر گنتی کے لیے Supabase setup درکار ہے';
+  }
+}
+async function recordAppVisit() {
+  if(!appVisitPromise){
+    appVisitPromise=(async()=>{
+      const {data,error}=await supabase.rpc('record_app_visit',{p_visitor_token:getGuestDeviceToken()});
+      if(error)throw error;
+      const rawCount=(data&&typeof data==='object')?(data.total_visitors??data.count??data.record_app_visit):data;
+      const count=Number(rawCount);
+      if(!Number.isFinite(count))throw new Error('Visitor count function returned no numeric count');
+      appVisitCountThisLoad=count;
+      return count;
+    })().catch(error=>{appVisitCountThisLoad=null;return null;});
+  }
+  const count=await appVisitPromise;
+  renderStudentVisitorCount(count);
+  return count;
 }
 
 async function loadAppVisitorStats() {
@@ -994,7 +1022,12 @@ async function showPersianBooksLibrary(dashboard) {
   if(categoryError){
     message.textContent='آن لائن PDF فولڈر لوڈ نہیں ہوئے؛ تاہم آموزش زبان فارسی به فارسی کی چھ کتابیں اوپر دستیاب ہیں۔';
   }
-  (categoryRows||[]).forEach(category => {
+  const visibleCategoryRows=(categoryRows||[]).filter(category=>{
+    const normalized=String(category.name||'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ہ/g,'ه').replace(/[ً-ٟ]/g,'').replace(/\s+/g,' ').trim();
+    const duplicatePersianToPersian=normalized==='آموزش زبان فارسی به فارسی';
+    return !duplicatePersianToPersian;
+  });
+  visibleCategoryRows.forEach(category => {
     const button=document.createElement('button'); button.type='button'; button.className='persian-library-category'; button.textContent=`📁 ${category.name}`;
     button.onclick=async()=>{
       categories.hidden=true; folder.hidden=false; booksHost.innerHTML=''; message.textContent='کتابیں لوڈ ہو رہی ہیں...';
@@ -2885,7 +2918,6 @@ if (adminProfile.role === 'admin') {
 
   document.getElementById('adminPanel').style.display = 'block';
   await recordAppVisit();
-  loadAppVisitorStats();
   loadCourses();
   loadPaymentAdmin();
   loadClassRegistrationsAdmin();
@@ -3023,6 +3055,7 @@ if (adminProfile.role === 'admin') {
   <div style="text-align:center;"><button type="button" id="dashboardLogout" class="logout-button">Logout / باہر جائیں</button></div>
 `;
   document.querySelector('main').prepend(dashboard);
+  recordAppVisit();
   ensureStudentUtilityControls();
   dashboard.querySelector('#studentSearchForm').addEventListener('submit', event => {
     event.preventDefault();
@@ -5755,13 +5788,6 @@ window.__ctlpUploadPersianWordCard = uploadPersianWordCard;
   <h2>آؤ فارسی سیکھیں</h2>
   <h3>Admin Panel</h3>
   <p>خوش آمدید، آپ ایپ کے منتظم ہیں۔</p>
-  <div class="card" id="appVisitorAdminSection" style="margin:14px 0;">
-    <h3>👥 ایپ کے وزٹرز</h3>
-    <p id="appVisitorAdminTotal" aria-live="polite">وزٹرز کی تعداد لوڈ ہو رہی ہے…</p>
-    <p>فہرست صرف Admin کو دکھائی دیتی ہے۔ تازہ ترین 100 وزٹرز دکھائے جائیں گے؛ Guest وزٹر کو نام کے بجائے Guest کے طور پر دکھایا جائے گا۔</p>
-    <button id="refreshAppVisitorStatsBtn" type="button" style="background:#52645b;">وزٹر فہرست تازہ کریں</button>
-    <div id="appVisitorAdminList"></div>
-  </div>
   <div class="card" id="persianBooksAdminSection" style="margin:14px 0;">
     <button id="togglePersianBooksAdmin" type="button" aria-expanded="false" style="width:100%;text-align:right;background:#176b50;">📚 فارسی PDF کتابوں کا انتظام — فولڈر کھولیں</button>
     <div id="persianBooksAdminContent" hidden style="padding-top:14px;">
@@ -6513,6 +6539,70 @@ document.getElementById('appUpdateButton')?.addEventListener('click',async event
 </script>
 
 
+
+
+<script>
+(function(){
+  const panel=document.getElementById('adminPanel');
+  if(!panel)return;
+  // Visitor totals are public-facing on the student dashboard only.
+  panel.querySelector('#appVisitorAdminSection')?.remove();
+  const direct=[...panel.children];
+  const headerNodes=new Set(direct.slice(0,3));
+  let currentContent=null;
+  let currentDetails=null;
+  const makeTopic=(title)=>{
+    const details=document.createElement('details');
+    details.className='admin-topic-details';
+    const summary=document.createElement('summary');
+    summary.textContent=title||'انتظامی تفصیلات';
+    const content=document.createElement('div');
+    content.className='admin-topic-content';
+    details.append(summary,content);
+    panel.appendChild(details);
+    currentDetails=details;currentContent=content;
+  };
+  const topicTitle=(el)=>{
+    const directHeading=el.querySelector?.(':scope > h3,:scope > h4,:scope > h5');
+    if(directHeading&&directHeading.textContent.trim())return directHeading.textContent.trim();
+    const directButton=el.querySelector?.(':scope > button');
+    if(directButton&&directButton.textContent.trim())return directButton.textContent.trim().replace(/—.*$/,'').trim();
+    const heading=el.querySelector?.('h3,h4,h5');
+    if(heading&&heading.textContent.trim())return heading.textContent.trim();
+    const button=el.querySelector?.('button');
+    if(button&&button.textContent.trim())return button.textContent.trim().replace(/—.*$/,'').trim();
+    return el.textContent.trim().split(/\s+/).slice(0,7).join(' ')||'انتظامی تفصیلات';
+  };
+  for(const el of direct){
+    if(headerNodes.has(el))continue;
+    if(el.id==='appVisitorAdminSection'){el.remove();continue;}
+    const isMajorSection=(el.matches('div.card')||el.id==='legacyCourseManagement');
+    const startsLessonForm=(el.tagName==='H4'&&/نیا سبق|سبق \(Lesson\)/i.test(el.textContent));
+    if(isMajorSection){
+      makeTopic(topicTitle(el));
+      currentContent.appendChild(el);
+    }else if(startsLessonForm){
+      makeTopic('نیا سبق شامل کریں اور اس کا انتظام');
+      currentContent.appendChild(el);
+    }else{
+      if(!currentContent)makeTopic('مزید انتظامی اختیارات');
+      currentContent.appendChild(el);
+    }
+  }
+  const style=document.createElement('style');
+  style.textContent=`
+    #adminPanel>.admin-topic-details{margin:13px 0;border:1px solid #dce8df;border-radius:16px;background:#fffefa;overflow:hidden;box-shadow:0 5px 16px #123d3509}
+    #adminPanel>.admin-topic-details>summary{cursor:pointer;list-style:none;padding:14px 18px;background:linear-gradient(120deg,#edf5ee,#f8faf6);color:#17483d;font-weight:800;font-size:16px;display:flex;align-items:center;gap:10px}
+    #adminPanel>.admin-topic-details>summary::-webkit-details-marker{display:none}
+    #adminPanel>.admin-topic-details>summary:before{content:'＋';display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#176b56;color:#fff;font-size:17px;line-height:1}
+    #adminPanel>.admin-topic-details[open]>summary:before{content:'−'}
+    #adminPanel .admin-topic-content{padding:14px;}
+    #adminPanel .admin-topic-content>.card{margin:0!important;box-shadow:none!important}
+    @media(max-width:600px){#adminPanel>.admin-topic-details>summary{padding:13px 12px;font-size:14px}#adminPanel .admin-topic-content{padding:9px}}
+  `;
+  document.head.appendChild(style);
+})();
+</script>
 
 </body>
 </html>
