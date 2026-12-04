@@ -1362,6 +1362,7 @@ function showGuestDashboard() {
     <div class="reg-course-grid dashboard-tools-grid">
       <button id="guestVocabBtn" class="reg-course-button dashboard-tool-button dashboard-color-tile" data-tile-icon="📖" type="button"><strong>فارسی لغت</strong><span>فارسی اور اردو معنی تلاش کریں</span></button>
       <button id="guestMasdarBtn" class="reg-course-button dashboard-tool-button dashboard-color-tile" data-tile-icon="📝" type="button"><strong>فارسی مصادر</strong><span>مصادر اور گردان کی معلومات</span></button>
+      <button id="guestPracticeBtn" class="reg-course-button dashboard-tool-button dashboard-color-tile" data-tile-icon="🎯" type="button"><strong>Practice — مشق</strong><span>حروف، اعداد، اشخاص اور رنگ سیکھیں</span></button>
     </div>
     <div class="dashboard-bottom-tools">
       <div class="student-dashboard-section-heading"><span>⚙️</span><div><h3>مزید سہولیات</h3><p>پسندیدہ اسباق، ایپ شیئر اور اپنی رائے</p></div></div>
@@ -1411,6 +1412,7 @@ function showGuestDashboard() {
   dashboard.querySelector('#guestConversationBtn').onclick = () => showStudentCourse('947a9182-8328-4506-b2b0-50ada2b709fa', 'فارسی بول چال');
   dashboard.querySelector('#guestVocabBtn').onclick = () => openPersianReference('vocab');
   dashboard.querySelector('#guestMasdarBtn').onclick = () => openPersianReference('masdar');
+  dashboard.querySelector('#guestPracticeBtn').onclick = showPersianPracticeHome;
   dashboard.querySelector('#guestFavoritesBtn').onclick = showStudentFavorites;
   dashboard.querySelector('#guestPersianBooksBtn').onclick = () => showPersianBooksLibrary(dashboard);
   dashboard.querySelector('#guestPersianWordGalleryBtn').onclick = () => showPersianWordGallery(dashboard);
@@ -1688,19 +1690,19 @@ function ensureStudentUtilityControls() {
 
 const PERSIAN_PRACTICE_DATA = {
   alphabet: [
-    ['ا','ا','ـا','ـا','ا','alef'],['ب','ب','ـب','ـبـ','بـ','be'],['پ','پ','ـپ','ـپـ','پـ','pe'],
-    ['ت','ت','ـت','ـتـ','تـ','te'],['ث','ث','ـث','ـثـ','ثـ','se'],['ج','ج','ـج','ـجـ','جـ','jim'],
-    ['چ','چ','ـچ','ـچـ','چـ','che'],['ح','ح','ـح','ـحـ','حـ','he'],['خ','خ','ـخ','ـخـ','خـ','khe'],
-    ['د','د','ـد','ـد','د','dal'],['ذ','ذ','ـذ','ـذ','ذ','zal'],['ر','ر','ـر','ـر','ر','re'],
-    ['ز','ز','ـز','ـز','ز','ze'],['ژ','ژ','ـژ','ـژ','ژ','zhe'],['س','س','ـس','ـسـ','سـ','sin'],
-    ['ش','ش','ـش','ـشـ','شـ','shin'],['ص','ص','ـص','ـصـ','صـ','sad'],['ض','ض','ـض','ـضـ','ضـ','zad'],
-    ['ط','ط','ـط','ـطـ','طـ','ta'],['ظ','ظ','ـظ','ـظـ','ظـ','za'],['ع','ع','ـع','ـعـ','عـ','eyn'],
-    ['غ','غ','ـغ','ـغـ','غـ','gheyn'],['ف','ف','ـف','ـفـ','فـ','fe'],['ق','ق','ـق','ـقـ','قـ','ghaf'],
-    ['ک','ک','ـک','ـکـ','کـ','kaf'],['گ','گ','ـگ','ـگـ','گـ','gaf'],['ل','ل','ـل','ـلـ','لـ','lam'],
-    ['م','م','ـم','ـمـ','مـ','mim'],['ن','ن','ـن','ـنـ','نـ','nun'],['و','و','ـو','ـو','و','vav'],
-    ['ه','ه','ـه','ـهـ','هـ','he'],['ی','ی','ـی','ـیـ','یـ','ye']
+    ['ا','ا','ـا','ـا','ا','alef','حَرفِ اَلِف'],['ب','ب','ـب','ـبـ','بـ','be','حَرفِ بِ'],['پ','پ','ـپ','ـپـ','پـ','pe','حَرفِ پِ'],
+    ['ت','ت','ـت','ـتـ','تـ','te','حَرفِ تِ'],['ث','ث','ـث','ـثـ','ثـ','se','حَرفِ ثِ'],['ج','ج','ـج','ـجـ','جـ','jim','حَرفِ جِیم'],
+    ['چ','چ','ـچ','ـچـ','چـ','che','حَرفِ چِ'],['ح','ح','ـح','ـحـ','حـ','he','حَرفِ حِ'],['خ','خ','ـخ','ـخـ','خـ','khe','حَرفِ خِ'],
+    ['د','د','ـد','ـد','د','dal','حَرفِ دَال'],['ذ','ذ','ـذ','ـذ','ذ','zal','حَرفِ ذَال'],['ر','ر','ـر','ـر','ر','re','حَرفِ رِ'],
+    ['ز','ز','ـز','ـز','ز','ze','حَرفِ زِ'],['ژ','ژ','ـژ','ـژ','ژ','zhe','حَرفِ ژِ'],['س','س','ـس','ـسـ','سـ','sin','حَرفِ سِین'],
+    ['ش','ش','ـش','ـشـ','شـ','shin','حَرفِ شِین'],['ص','ص','ـص','ـصـ','صـ','sad','حَرفِ صَاد'],['ض','ض','ـض','ـضـ','ضـ','zad','حَرفِ ضَاد'],
+    ['ط','ط','ـط','ـطـ','طـ','ta','حَرفِ طَا'],['ظ','ظ','ـظ','ـظـ','ظـ','za','حَرفِ ظَا'],['ع','ع','ـع','ـعـ','عـ','eyn','حَرفِ عَین'],
+    ['غ','غ','ـغ','ـغـ','غـ','gheyn','حَرفِ غَین'],['ف','ف','ـف','ـفـ','فـ','fe','حَرفِ فِ'],['ق','ق','ـق','ـقـ','قـ','ghaf','حَرفِ قَاف'],
+    ['ک','ک','ـک','ـکـ','کـ','kaf','حَرفِ کَاف'],['گ','گ','ـگ','ـگـ','گـ','gaf','حَرفِ گَاف'],['ل','ل','ـل','ـلـ','لـ','lam','حَرفِ لَام'],
+    ['م','م','ـم','ـمـ','مـ','mim','حَرفِ مِیم'],['ن','ن','ـن','ـنـ','نـ','nun','حَرفِ نُون'],['و','و','ـو','ـو','و','vav','حَرفِ وَاو'],
+    ['ه','ه','ـه','ـهـ','هـ','he','هَ'],['ی','ی','ـی','ـیـ','یـ','ye','یِ']
   ],
-  numbers: [['۰','sefr'],['۱','yek'],['۲','do'],['۳','se'],['۴','chahar'],['۵','panj'],['۶','shesh'],['۷','haft'],['۸','hasht'],['۹','noh'],['۱۰','dah']],
+  numbers: [['۰','صِفر','sefr'],['۱','یِک','yek'],['۲','دُو','do'],['۳','سِه','se'],['۴','چَهار','chahar'],['۵','پَنج','panj'],['۶','شِش','shesh'],['۷','هَفت','haft'],['۸','هَشت','hasht'],['۹','نُه','noh'],['۱۰','دَه','dah'],['۱۱','یازْدَه','yazdah'],['۱۲','دَوازْدَه','davazdah'],['۱۳','سیزْدَه','sizdah'],['۱۴','چَهارْدَه','chahardah'],['۱۵','پانْزْدَه','panzdah'],['۱۶','شانْزْدَه','shanzdah'],['۱۷','هِفْدَه','hefdah'],['۱۸','هِجْدَه','hejdah'],['۱۹','نوزْدَه','noozdah'],['۲۰','بیست','bist']],
   people: [['من','man'],['تو','to'],['او','u'],['ما','ma'],['شما','shoma'],['آنها','anha'],['مادر','madar'],['پدر','pedar'],['برادر','baradar'],['خواهر','khahar'],['دوست','dust'],['معلم','moallem']],
   colors: [['قرمز','ghermez'],['آبی','abi'],['سبز','sabz'],['زرد','zard'],['سفید','sefid'],['سیاه','siyah'],['نارنجی','narenji'],['صورتی','surati'],['بنفش','banafsh'],['قهوه‌ای','ghahvei']]
 };
@@ -1727,9 +1729,9 @@ function showPersianPracticeCategory(kind){
   }else{
     grid.innerHTML=data.map((x,i)=>'<article class="persian-letter-card"><div class="persian-letter-footer"><strong style="font-family:Vazirmatn,serif;font-size:34px">'+x[0]+'</strong><button class="persian-letter-speak student-pronunciation-button" data-speak="'+i+'" aria-label="سنیں">🔊</button></div><p style="text-align:center;margin:4px 0">'+x[1]+'</p></article>').join('');
   }
-  grid.querySelectorAll('[data-speak]').forEach(b=>b.onclick=()=>speakPersianText(data[Number(b.dataset.speak)][0],b));
+  grid.querySelectorAll('[data-speak]').forEach(b=>b.onclick=()=>{const item=data[Number(b.dataset.speak)];speakPersianText(isAlphabet?(item[6]||item[5]):(kind==='numbers'?item[1]:item[0]),b);});
   const play=d.querySelector('#alphabetPlayAll')||d.querySelector('#categoryPlayAll');
-  play.onclick=()=>speakPersianText(data.map(x=>x[0]).join('، '),play);
+  play.onclick=()=>speakPersianText(data.map(x=>isAlphabet?(x[6]||x[5]):(kind==='numbers'?x[1]:x[0])).join('، '),play);
   (d.querySelector('#alphabetPractice')||d.querySelector('#categoryPractice')).onclick=()=>startPersianPracticeQuiz(kind);
 }
 function startPersianPracticeQuiz(kind){
