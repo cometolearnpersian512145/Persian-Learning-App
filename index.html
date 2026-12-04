@@ -1706,15 +1706,60 @@ const PERSIAN_PRACTICE_DATA = {
   people: [['من','man'],['تو','to'],['او','u'],['ما','ma'],['شما','shoma'],['آنها','anha'],['مادر','madar'],['پدر','pedar'],['برادر','baradar'],['خواهر','khahar'],['دوست','dust'],['معلم','moallem']],
   colors: [['قرمز','ghermez'],['آبی','abi'],['سبز','sabz'],['زرد','zard'],['سفید','sefid'],['سیاه','siyah'],['نارنجی','narenji'],['صورتی','surati'],['بنفش','banafsh'],['قهوه‌ای','ghahvei']]
 };
-const PERSIAN_PRACTICE_TITLES = {alphabet:'Alphabet — حروفِ تہجی',numbers:'Numbers — اعداد',people:'People — اشخاص',colors:'Colors — رنگ'};
+const PERSIAN_PRACTICE_TITLES = {alphabet:'Alphabet — حروفِ تہجی',numbers:'Numbers — اعداد',people:'People — اشخاص',colors:'Colors — رنگ',dialogues:'فارسی روزمرہ مکالمے'};
 
 function showPersianPracticeHome(){
   const d=document.getElementById('studentDashboard');if(!d)return;
-  d.innerHTML='<button type="button" class="persian-practice-back" id="persianPracticeBack">← ڈیش بورڈ</button><h2 style="text-align:center">🎯 Practice فارسی</h2><p style="text-align:center">اپنی پسند کا موضوع منتخب کریں</p><div class="persian-practice-home"><button class="persian-practice-tile" data-kind="alphabet"><span class="tile-icon">ا ب پ</span>Alphabet</button><button class="persian-practice-tile" data-kind="numbers"><span class="tile-icon">۱۲۳</span>Numbers</button><button class="persian-practice-tile" data-kind="people"><span class="tile-icon">👨‍👩‍👧</span>People</button><button class="persian-practice-tile" data-kind="colors"><span class="tile-icon">🎨</span>Colors</button></div><button type="button" id="oldVocabPractice" class="persian-practice-back">🧠 لغت کی مشق</button>';
+  d.innerHTML='<button type="button" class="persian-practice-back" id="persianPracticeBack">← ڈیش بورڈ</button><h2 style="text-align:center">🎯 Practice فارسی</h2><p style="text-align:center">اپنی پسند کا موضوع منتخب کریں</p><div class="persian-practice-home"><button class="persian-practice-tile" data-kind="alphabet"><span class="tile-icon">ا ب پ</span>Alphabet</button><button class="persian-practice-tile" data-kind="numbers"><span class="tile-icon">۱۲۳</span>Numbers</button><button class="persian-practice-tile" data-kind="people"><span class="tile-icon">👨‍👩‍👧</span>People</button><button class="persian-practice-tile" data-kind="colors"><span class="tile-icon">🎨</span>Colors</button><button class="persian-practice-tile" data-kind="dialogues"><span class="tile-icon">💬</span>فارسی روزمرہ مکالمے</button></div><button type="button" id="oldVocabPractice" class="persian-practice-back">🧠 لغت کی مشق</button>';
   d.querySelector('#persianPracticeBack').onclick=returnToDashboard;
-  d.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>showPersianPracticeCategory(b.dataset.kind));
+  d.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>b.dataset.kind==='dialogues'?showPersianDialogues():showPersianPracticeCategory(b.dataset.kind));
   d.querySelector('#oldVocabPractice').onclick=showVocabularyPractice;
 }
+
+const PERSIAN_PRACTICE_DIALOGUES = [
+  {title:'پہلی ملاقات',subtitle:'دو دوست',lines:[
+    ['الف','سَلام، حالِ شُما چِطَور اَست؟','سلام، آپ کا کیا حال ہے؟','salām, hāl-e shomā chetor ast?'],
+    ['ب','سَلام، خُوبَم، مَمنُون۔ شُما چِطَورِید؟','سلام، میں ٹھیک ہوں، شکریہ۔ آپ کیسے ہیں؟','salām, khūbam, mamnūn. shomā chetorīd?'],
+    ['الف','مَن ہَم خُوبَم۔ اِسمِ شُما چِیست؟','میں بھی ٹھیک ہوں۔ آپ کا نام کیا ہے؟','man ham khūbam. esm-e shomā chīst?'],
+    ['ب','اِسمِ مَن عَلی اَست۔ اَز آشناییِ شُما خُوشحالَم۔','میرا نام علی ہے۔ آپ سے مل کر خوشی ہوئی۔','esm-e man Alī ast. az āshnāyī-e shomā khosh-hālam.'],
+    ['الف','مَن ہَم خُوشحالَم۔ اَہلِ کُجا ہَستِید؟','مجھے بھی خوشی ہوئی۔ آپ کہاں کے رہنے والے ہیں؟','man ham khosh-hālam. ahl-e kojā hastīd?'],
+    ['ب','مَن اَہلِ پاکِستان ہَستَم۔','میں پاکستان کا رہنے والا ہوں۔','man ahl-e Pākestān hastam.']
+  ]},
+  {title:'ریسٹورنٹ میں',subtitle:'ویٹر اور گاہک',lines:[
+    ['ویٹر','خُوش آمَدِید! چِہ مِیل دارِید؟','خوش آمدید! آپ کیا لینا پسند کریں گے؟','khosh āmadīd! che meyl dārīd?'],
+    ['گاہک','یِک چای وَ کَمِی نان لُطفاً۔','ایک چائے اور تھوڑی روٹی (نان) دیجیے۔','yek chāy va kamī nān lotfan.'],
+    ['ویٹر','چَشم۔ چِیزِ دِیگَرِی نِمِی‌خواہِید؟','جی بہتر۔ کوئی اور چیز نہیں چاہیے؟','chashm. chīz-e dīgarī nemī-khāhīd?'],
+    ['گاہک','نَہ، مَمنُون۔ صُورَت‌حِساب را بِیاوَرِید۔','نہیں، شکریہ۔ بل لائیے۔','na, mamnūn. sūrat-hesāb rā beyāvarīd.'],
+    ['ویٹر','بِفَرمایِید، اِین صُورَت‌حِسابِ شُماست۔','یہ لیجیے، یہ آپ کا بل ہے۔','befarmāyīd, īn sūrat-hesāb-e shomāst.'],
+    ['گاہک','دَستِتان دَرد نَکُنَد۔','آپ کے ہاتھ سلامت رہیں (شکریہ کا ایرانی انداز)۔','dast-etān dard nakunad.']
+  ]},
+  {title:'بازار میں',subtitle:'گاہک اور دکاندار',lines:[
+    ['گاہک','بِبَخشِید، اِین چَند اَست؟','معاف کیجیے، یہ کتنے کا ہے؟','bebakhshīd, īn chand ast?'],
+    ['دکاندار','دَہ ہِزار تُومان۔','دس ہزار تومان۔','dah hezār tūmān.'],
+    ['گاہک','خِیلی گِران اَست۔ اَرزان‌تَر نَدارِید؟','بہت مہنگا ہے۔ سستا نہیں ہے آپ کے پاس؟','kheylī gerān ast. arzān-tar nadārīd?'],
+    ['دکاندار','اِین یِکِی اَرزان‌تَر اَست۔','یہ والا سستا ہے۔','īn yekī arzān-tar ast.'],
+    ['گاہک','خُوب اَست، ہَمِین را مِی‌خَرَم۔','ٹھیک ہے، یہی خرید لیتا ہوں۔','khūb ast, hamīn rā mī-kharam.']
+  ]}
+];
+function showPersianDialogues(){
+  const d=document.getElementById('studentDashboard');if(!d)return;
+  d.innerHTML='<button type="button" class="persian-practice-back" id="dialoguesBack">← تمام موضوعات</button><h2 style="text-align:center">💬 فارسی روزمرہ مکالمے</h2><p style="text-align:center">موضوع منتخب کریں اور جملوں کا تلفظ سنیں</p><div class="persian-practice-home" id="dialogueTopics"></div>';
+  d.querySelector('#dialoguesBack').onclick=showPersianPracticeHome;
+  const topics=d.querySelector('#dialogueTopics');
+  topics.innerHTML=PERSIAN_PRACTICE_DIALOGUES.map((x,i)=>'<button type="button" class="persian-practice-tile" data-dialogue="'+i+'"><span class="tile-icon">💬</span><strong>'+escapeReferenceHtml(x.title)+'</strong><span>'+escapeReferenceHtml(x.subtitle)+'</span></button>').join('');
+  topics.querySelectorAll('[data-dialogue]').forEach(b=>b.onclick=()=>showPersianDialogue(Number(b.dataset.dialogue)));
+}
+function showPersianDialogue(index){
+  const d=document.getElementById('studentDashboard');if(!d)return;
+  const topic=PERSIAN_PRACTICE_DIALOGUES[index];if(!topic)return;
+  d.innerHTML='<button type="button" class="persian-practice-back" id="dialogueTopicBack">← مکالموں کے موضوعات</button><h2 style="text-align:center">'+escapeReferenceHtml(topic.title)+'</h2><p style="text-align:center">'+escapeReferenceHtml(topic.subtitle)+'</p><div class="persian-practice-actions"><button type="button" class="primary" id="dialoguePlayAll">▶ پورا مکالمہ سنیں</button></div><div id="dialogueLines"></div>';
+  d.querySelector('#dialogueTopicBack').onclick=showPersianDialogues;
+  const lines=d.querySelector('#dialogueLines');
+  lines.innerHTML=topic.lines.map((line,i)=>'<article class="persian-letter-card" style="margin:12px 0;padding:15px"><div class="persian-letter-footer"><strong>'+escapeReferenceHtml(line[0])+'</strong><button type="button" class="persian-letter-speak student-pronunciation-button" data-dialogue-line="'+i+'" aria-label="فارسی جملہ سنیں">🔊</button></div><p lang="fa" dir="rtl" style="font-family:Vazirmatn,serif;font-size:23px;line-height:2;text-align:right;margin:8px 0">'+escapeReferenceHtml(line[1])+'</p><p dir="rtl" style="font-size:17px;text-align:right;margin:6px 0">'+escapeReferenceHtml(line[2])+'</p><p dir="ltr" style="font-style:italic;text-align:left;margin:6px 0">'+escapeReferenceHtml(line[3])+'</p></article>').join('');
+  lines.querySelectorAll('[data-dialogue-line]').forEach(b=>b.onclick=()=>speakPersianText(topic.lines[Number(b.dataset.dialogueLine)][1],b));
+  d.querySelector('#dialoguePlayAll').onclick=()=>speakPersianText(topic.lines.map(line=>line[1]).join('۔ '),d.querySelector('#dialoguePlayAll'));
+}
+
 function showPersianPracticeCategory(kind){
   const d=document.getElementById('studentDashboard');if(!d)return;
   const data=PERSIAN_PRACTICE_DATA[kind];if(!data)return;
