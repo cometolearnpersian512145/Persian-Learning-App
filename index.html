@@ -790,14 +790,17 @@ body[data-theme="night"] #adminPanel input[type="file"]{background:#14221e;borde
 <div class="card welcome-student-card" style="text-align:center;">
   <h2>طالب علم کے طور پر ایپ استعمال کریں</h2>
   <p>اکاؤنٹ یا SMS تصدیق کے بغیر مفت اسباق پڑھیں۔ Paid مواد خریدنے کے بعد Unlock Code استعمال کریں۔</p>
-  <button id="guestStartBtn" type="button">Guest Student — بغیر اکاؤنٹ داخل ہوں</button>
+  <button id="guestStartBtn" type="button">مفت داخل ہوں — فارسی سیکھنا شروع کریں</button>
 </div>
 
-<div class="card welcome-admin-card">
+<div class="card welcome-admin-card" style="text-align:center;">
+<button id="adminLoginToggle" type="button" aria-expanded="false">ایڈمن کے لیے لاگ اِن</button>
+<div id="adminLoginFields" hidden style="margin-top:14px;text-align:right;">
 <h2>Admin Login</h2>
 <input id="loginEmail" type="text" autocomplete="username" placeholder="فون نمبر (ملکی کوڈ سمیت) یا پرانی Email ID">
-<input id="loginPassword" type="password" placeholder="Password">
-<button id="loginBtn" type="button">Admin فون نمبر یا Email سے Login</button>
+<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password">
+<button id="loginBtn" type="button">Admin Login</button>
+</div>
 </div>
 
 <div class="card note welcome-contact-card">
@@ -1221,7 +1224,7 @@ async function savePersianBookAdmin(event) {
   const file=document.getElementById('persianBookFile').files?.[0];
   if(!folderId||!title||!file){message.textContent='فولڈر، کتاب کا نام اور PDF فائل منتخب کریں۔';return;}
   if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')){message.textContent='صرف PDF فائل اپ لوڈ کریں۔';return;}
-  if(file.size>50*1024*1024){message.textContent='فائل 50 MB سے چھوٹی ہونی چاہیے۔';return;}
+  if(file.size>500*1024*1024){message.textContent='فائل 500 MB سے کم ہونی چاہیے۔';return;}
   submit.disabled=true;submit.textContent='اپ لوڈ ہو رہی ہے...';message.textContent=`${file.name} اپ لوڈ ہو رہی ہے، براہِ کرم انتظار کریں...`;
   await new Promise(resolve=>requestAnimationFrame(resolve));
   try{
@@ -4717,6 +4720,14 @@ openButton.onclick = async () => {
     }
     moduleList.appendChild(instituteIntro);
 }
+document.getElementById('adminLoginToggle')?.addEventListener('click', () => {
+  const fields = document.getElementById('adminLoginFields');
+  const button = document.getElementById('adminLoginToggle');
+  fields.hidden = !fields.hidden;
+  button.setAttribute('aria-expanded', String(!fields.hidden));
+  button.textContent = fields.hidden ? 'ایڈمن کے لیے لاگ اِن' : 'ایڈمن لاگ اِن بند کریں';
+  if (!fields.hidden) document.getElementById('loginEmail')?.focus();
+});
 document.getElementById('loginBtn').addEventListener('click', () => handleLogin());
 document.getElementById('guestStartBtn')?.addEventListener('click', async () => { await supabase.auth.signOut(); showGuestDashboard(); });
   // ADD NEW COURSE
@@ -5241,7 +5252,7 @@ async function renderExistingMeenaResources(lessonId) {
         const file = picker.files && picker.files[0];
         if (!file) return;
         const type = resource.resource_type;
-        const max = type === 'pdf' ? 50*1024*1024 : type === 'page_image' ? 10*1024*1024 : 100*1024*1024;
+        const max = type === 'pdf' ? 500*1024*1024 : type === 'page_image' ? 10*1024*1024 : 100*1024*1024;
         if (file.size > max) { alert('فائل مقررہ سائز سے بڑی ہے۔'); picker.value=''; return; }
         if (type === 'pdf' && file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) { alert('صرف PDF فائل منتخب کریں۔'); picker.value=''; return; }
         if (type === 'page_image' && !file.type.startsWith('image/')) { alert('صرف تصویر منتخب کریں۔'); picker.value=''; return; }
@@ -5316,8 +5327,8 @@ document.getElementById('loadAllLessonAccessBtn').addEventListener('click', load
 
 async function uploadMeenaLessonFile(file, moduleId, lessonOrder, kind) {
   if (!file) return null;
-  const maxBytes = kind === 'pdf' ? 50 * 1024 * 1024 : 100 * 1024 * 1024;
-  if (file.size > maxBytes) throw new Error(kind === 'pdf' ? 'PDF فائل 50 MB سے کم ہونی چاہیے۔' : 'آڈیو فائل 100 MB سے کم ہونی چاہیے۔');
+  const maxBytes = kind === 'pdf' ? 500 * 1024 * 1024 : 100 * 1024 * 1024;
+  if (file.size > maxBytes) throw new Error(kind === 'pdf' ? 'PDF فائل 500 MB سے کم ہونی چاہیے۔' : 'آڈیو فائل 100 MB سے کم ہونی چاہیے۔');
   if (kind === 'pdf' && file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) throw new Error('صرف PDF فائل منتخب کریں۔');
   if (kind === 'audio' && !file.type.startsWith('audio/')) throw new Error('براہِ کرم درست Audio فائل منتخب کریں۔');
   const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
@@ -5351,7 +5362,7 @@ async function uploadAndSaveLessonResources(lessonId, moduleId, lessonOrder) {
     const f=entry.file;
     const isImage=entry.type==='page_image';
     const isPdf=entry.type==='pdf';
-    const max=isPdf?50*1024*1024:(isImage?10*1024*1024:100*1024*1024);
+    const max=isPdf?500*1024*1024:(isImage?10*1024*1024:100*1024*1024);
     if(f.size>max) throw new Error(`${f.name}: فائل مقررہ حد سے بڑی ہے۔`);
     if(isPdf && f.type!=='application/pdf' && !f.name.toLowerCase().endsWith('.pdf')) throw new Error('صرف PDF فائل منتخب کریں۔');
     if(isImage && !f.type.startsWith('image/')) throw new Error('صفحات کے لیے صرف تصویری فائلیں منتخب کریں۔');
@@ -6025,7 +6036,7 @@ window.__ctlpUploadPersianWordCard = uploadPersianWordCard;
           </select>
         </label>
         <label class="form-field">کتاب کا نام <input id="persianBookTitle" type="text" maxlength="180" required placeholder="PDF کتاب کا نام"></label>
-        <label class="form-field">PDF فائل <input id="persianBookFile" type="file" accept="application/pdf,.pdf" required></label>
+        <label class="form-field">PDF فائل (زیادہ سے زیادہ 500 MB) <input id="persianBookFile" type="file" accept="application/pdf,.pdf" required></label>
         <label style="display:block;margin:10px 0;"><input id="persianBookIsFree" type="checkbox" checked> یہ کتاب مفت ہے</label>
         <label style="display:block;margin:10px 0;"><input id="persianBookIsPublished" type="checkbox" checked> اسے طلبہ کو دکھائیں</label>
         <button id="uploadPersianBookBtn" type="button" onclick="window.__ctlpSavePersianBookAdmin(event)">PDF کتاب اپ لوڈ کریں</button>
