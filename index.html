@@ -1684,20 +1684,22 @@ function ensureStudentUtilityControls() {
     controls.className = 'student-utility-controls';
     controls.innerHTML = '<button id="studentFavoritesButton" type="button">⭐ پسندیدہ (0)</button><button id="studentReportButton" type="button">📊 تعلیمی رپورٹ</button><button id="studentOfflineButton" type="button">⬇ آف لائن مواد</button><button id="studentTextSmaller" type="button" aria-label="متن چھوٹا کریں">A−</button><button id="studentTextLarger" type="button" aria-label="متن بڑا کریں">A+</button>';
     main.prepend(controls);
-    controls.querySelector('#studentFavoritesButton').onclick = showStudentFavorites;
-    controls.querySelector('#studentResumeButton').onclick = resumeLastLesson;
-    controls.querySelector('#studentPracticeButton').onclick = showPersianPracticeHome;
-    controls.querySelector('#studentReportButton').onclick = showLearningReport;
-    controls.querySelector('#studentOfflineButton').onclick = showOfflineLessons;
-    controls.querySelector('#studentTextSmaller').onclick = () => changeStudentTextSize(-1);
-    controls.querySelector('#studentTextLarger').onclick = () => changeStudentTextSize(1);
+    controls.querySelector('#studentFavoritesButton')?.addEventListener('click', showStudentFavorites);
+    // Resume and Practice shortcuts were intentionally removed from the dashboard.
+    // Keep these optional so their absence cannot stop the dashboard from initializing.
+    controls.querySelector('#studentResumeButton')?.addEventListener('click', resumeLastLesson);
+    controls.querySelector('#studentPracticeButton')?.addEventListener('click', showPersianPracticeHome);
+    controls.querySelector('#studentReportButton')?.addEventListener('click', showLearningReport);
+    controls.querySelector('#studentOfflineButton')?.addEventListener('click', showOfflineLessons);
+    controls.querySelector('#studentTextSmaller')?.addEventListener('click', () => changeStudentTextSize(-1));
+    controls.querySelector('#studentTextLarger')?.addEventListener('click', () => changeStudentTextSize(1));
   }
   main.prepend(controls);
   ensureStudentThemeDock();
   updateStudentFavoriteCount();
   const lastLesson = readLearningStorage('last-lesson', null);
   const resumeButton = controls.querySelector('#studentResumeButton');
-  resumeButton.disabled = !lastLesson;
+  if (resumeButton) resumeButton.disabled = !lastLesson;
   applyStudentTextSize(Number(localStorage.getItem('ctlp-text-size') || 0));
   applyStudentTheme(localStorage.getItem('ctlp-theme') || 'day');
 }
