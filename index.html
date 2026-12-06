@@ -1682,7 +1682,7 @@ function ensureStudentUtilityControls() {
     controls = document.createElement('div');
     controls.id = 'studentUtilityControls';
     controls.className = 'student-utility-controls';
-    controls.innerHTML = '<button id="studentFavoritesButton" type="button">⭐ پسندیدہ (0)</button><button id="studentResumeButton" type="button" disabled>▶ آخری سبق</button><button id="studentPracticeButton" type="button">🎯 Practice فارسی</button><button id="studentReportButton" type="button">📊 تعلیمی رپورٹ</button><button id="studentOfflineButton" type="button">⬇ آف لائن مواد</button><button id="studentTextSmaller" type="button" aria-label="متن چھوٹا کریں">A−</button><button id="studentTextLarger" type="button" aria-label="متن بڑا کریں">A+</button>';
+    controls.innerHTML = '<button id="studentFavoritesButton" type="button">⭐ پسندیدہ (0)</button><button id="studentReportButton" type="button">📊 تعلیمی رپورٹ</button><button id="studentOfflineButton" type="button">⬇ آف لائن مواد</button><button id="studentTextSmaller" type="button" aria-label="متن چھوٹا کریں">A−</button><button id="studentTextLarger" type="button" aria-label="متن بڑا کریں">A+</button>';
     main.prepend(controls);
     controls.querySelector('#studentFavoritesButton').onclick = showStudentFavorites;
     controls.querySelector('#studentResumeButton').onclick = resumeLastLesson;
