@@ -69,6 +69,19 @@ body.authenticated .logout-button{display:block}
 .student-utility-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0 0 16px}
 .student-utility-controls button{width:100%;margin:0;padding:9px 6px;font-size:14px;min-height:44px}
 .student-utility-controls button[aria-pressed="true"]{outline:2px solid #d5b66a;outline-offset:1px}
+/* Floating responsive light/dark switch */
+#ctlpThemeDock{position:fixed;top:12px;right:12px;z-index:99999;display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid #d5b66a;border-radius:999px;background:#fffefa;color:#173d32;box-shadow:0 5px 18px #0002;direction:ltr;font-family:Arial,sans-serif}
+#ctlpThemeDock .ctlp-theme-label{font-size:12px;font-weight:700;white-space:nowrap}
+#ctlpThemeSwitch{position:relative;display:inline-block;width:48px;height:26px;flex:none}
+#ctlpThemeSwitch input{position:absolute;opacity:0;width:1px;height:1px}
+#ctlpThemeSwitch .ctlp-theme-slider{position:absolute;inset:0;border-radius:99px;background:#263b35;cursor:pointer;transition:.2s}
+#ctlpThemeSwitch .ctlp-theme-slider:before{content:'☾';position:absolute;width:20px;height:20px;left:3px;top:3px;border-radius:50%;background:#fff;color:#263b35;display:flex;align-items:center;justify-content:center;font-size:13px;transition:.2s}
+#ctlpThemeSwitch input:checked + .ctlp-theme-slider{background:#d6b45f}
+#ctlpThemeSwitch input:checked + .ctlp-theme-slider:before{transform:translateX(22px);content:'☀';color:#8a6416}
+#ctlpThemeSwitch input:focus-visible + .ctlp-theme-slider{outline:3px solid #167568;outline-offset:3px}
+body[data-theme="night"] #ctlpThemeDock{background:#1c2927;color:#f0d99f;border-color:#87753d}
+.persian-library-category.ctlp-category-active,[data-kind].ctlp-category-active{outline:2px solid #d5b66a!important;outline-offset:1px!important;border-color:#b99545!important;box-shadow:0 0 0 2px #d5b66a33!important}
+@media(max-width:600px){#ctlpThemeDock{top:7px;right:7px;padding:6px 8px;gap:6px}#ctlpThemeDock .ctlp-theme-label{font-size:11px}#ctlpThemeSwitch{width:44px;height:24px}#ctlpThemeSwitch .ctlp-theme-slider:before{width:18px;height:18px}#ctlpThemeSwitch input:checked + .ctlp-theme-slider:before{transform:translateX(20px)}}
 .student-favorite-button{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;margin:5px 0;padding:0;background:#fff7dc;color:#624d00;border:1px solid #e8d28b;border-radius:12px;font-size:27px;line-height:1;cursor:pointer}
 .student-favorite-button:focus-visible{outline:3px solid #167568;outline-offset:2px}
 .study-tool-card{padding:16px;margin:12px 0;border:1px solid #dce7df;border-radius:14px;background:#fffefa}
@@ -1666,10 +1679,8 @@ function ensureStudentUtilityControls() {
     controls = document.createElement('div');
     controls.id = 'studentUtilityControls';
     controls.className = 'student-utility-controls';
-    controls.innerHTML = '<button id="themeDayButton" type="button">☀ دن</button><button id="themeNightButton" type="button">🌙 رات</button><button id="studentFavoritesButton" type="button">⭐ پسندیدہ (0)</button><button id="studentResumeButton" type="button" disabled>▶ آخری سبق</button><button id="studentPracticeButton" type="button">🎯 Practice فارسی</button><button id="studentReportButton" type="button">📊 تعلیمی رپورٹ</button><button id="studentOfflineButton" type="button">⬇ آف لائن مواد</button><button id="studentTextSmaller" type="button" aria-label="متن چھوٹا کریں">A−</button><button id="studentTextLarger" type="button" aria-label="متن بڑا کریں">A+</button>';
+    controls.innerHTML = '<button id="studentFavoritesButton" type="button">⭐ پسندیدہ (0)</button><button id="studentResumeButton" type="button" disabled>▶ آخری سبق</button><button id="studentPracticeButton" type="button">🎯 Practice فارسی</button><button id="studentReportButton" type="button">📊 تعلیمی رپورٹ</button><button id="studentOfflineButton" type="button">⬇ آف لائن مواد</button><button id="studentTextSmaller" type="button" aria-label="متن چھوٹا کریں">A−</button><button id="studentTextLarger" type="button" aria-label="متن بڑا کریں">A+</button>';
     main.prepend(controls);
-    controls.querySelector('#themeDayButton').onclick = () => applyStudentTheme('day');
-    controls.querySelector('#themeNightButton').onclick = () => applyStudentTheme('night');
     controls.querySelector('#studentFavoritesButton').onclick = showStudentFavorites;
     controls.querySelector('#studentResumeButton').onclick = resumeLastLesson;
     controls.querySelector('#studentPracticeButton').onclick = showPersianPracticeHome;
@@ -1679,6 +1690,7 @@ function ensureStudentUtilityControls() {
     controls.querySelector('#studentTextLarger').onclick = () => changeStudentTextSize(1);
   }
   main.prepend(controls);
+  ensureStudentThemeDock();
   updateStudentFavoriteCount();
   const lastLesson = readLearningStorage('last-lesson', null);
   const resumeButton = controls.querySelector('#studentResumeButton');
@@ -1821,15 +1833,59 @@ function startPersianPracticeQuiz(kind){
   render();
 }
 
+function ensureStudentThemeDock() {
+  let dock = document.getElementById('ctlpThemeDock');
+  if (!dock) {
+    dock = document.createElement('div');
+    dock.id = 'ctlpThemeDock';
+    dock.innerHTML = '<span class="ctlp-theme-label">DARK</span><label id="ctlpThemeSwitch"><input id="ctlpThemeInput" type="checkbox" aria-label="Light mode on, Dark mode off"><span class="ctlp-theme-slider"></span></label><span class="ctlp-theme-label">LIGHT</span>';
+    document.body.appendChild(dock);
+    dock.querySelector('#ctlpThemeInput').addEventListener('change', e => applyStudentTheme(e.target.checked ? 'day' : 'night'));
+  }
+  const input = dock.querySelector('#ctlpThemeInput');
+  if (input) input.checked = (document.body.dataset.theme || localStorage.getItem('ctlp-theme') || 'day') === 'day';
+}
+
 function applyStudentTheme(theme) {
   const selected = theme === 'night' ? 'night' : 'day';
   document.body.dataset.theme = selected;
   localStorage.setItem('ctlp-theme', selected);
-  const dayButton = document.getElementById('themeDayButton');
-  const nightButton = document.getElementById('themeNightButton');
-  if (dayButton) dayButton.setAttribute('aria-pressed', String(selected === 'day'));
-  if (nightButton) nightButton.setAttribute('aria-pressed', String(selected === 'night'));
+  const themeInput = document.getElementById('ctlpThemeInput');
+  if (themeInput) themeInput.checked = selected === 'day';
 }
+
+// Keep exactly one selected category highlighted, including dynamically rendered categories.
+(function installPersistentCategoryHighlight(){
+  if (window.__ctlpCategoryHighlightInstalled) return;
+  window.__ctlpCategoryHighlightInstalled = true;
+  const selector = '.persian-library-category, [data-kind]';
+  function restoreSelectedCategory(){
+    const saved = localStorage.getItem('ctlp-active-category');
+    if (!saved) return;
+    let matched = false;
+    document.querySelectorAll(selector).forEach(el => {
+      const key = el.getAttribute('data-ctlp-category-key') || el.textContent.trim();
+      const active = !matched && key === saved;
+      if (active) matched = true;
+      el.classList.toggle('ctlp-category-active', active);
+      el.setAttribute('aria-pressed', String(active));
+    });
+  }
+  document.addEventListener('click', event => {
+    const target = event.target.closest(selector);
+    if (!target) return;
+    const key = target.getAttribute('data-ctlp-category-key') || target.textContent.trim();
+    localStorage.setItem('ctlp-active-category', key);
+    document.querySelectorAll(selector).forEach(el => {
+      const elKey = el.getAttribute('data-ctlp-category-key') || el.textContent.trim();
+      el.classList.toggle('ctlp-category-active', el === target);
+      el.setAttribute('aria-pressed', String(el === target));
+    });
+  }, true);
+  const observer = new MutationObserver(restoreSelectedCategory);
+  observer.observe(document.documentElement, {childList:true,subtree:true});
+  restoreSelectedCategory();
+})();
 
 function resumeLastLesson() {
   const saved = readLearningStorage('last-lesson', null);
