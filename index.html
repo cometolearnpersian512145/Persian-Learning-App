@@ -2217,15 +2217,17 @@ async function showPaymentForm({ accessType, targetId, targetTitle, chapterNumbe
   // Known default prices for Persian Grammar chapters and the complete PDF book.
   // Admin-configured payment_pricing values always take priority.
   function getDefaultPaymentPrice(currency) {
-    if (!priceKey && accessType === 'chapter' && Number.isInteger(Number(chapterNumber)) && Number(chapterNumber) >= 1 && Number(chapterNumber) <= 6) {
-      return currency === 'pkr' ? 2500 : currency === 'inr' ? 1500 : currency === 'usd' ? 30 : null;
-    }
-    if (!priceKey && accessType === 'full_book') {
-      return currency === 'pkr' ? 5000 : currency === 'inr' ? 3000 : currency === 'usd' ? 50 : null;
-    }
-    if (priceKey === 'conversation_bundle') {
-      return currency === 'pkr' || currency === 'inr' ? 3000 : currency === 'usd' ? 30 : null;
-    }
+    // Agreed prices are used whenever the admin table has no value for a field.
+    const currencyPrices = {
+      chapter: { pkr: 2500, inr: 1500, usd: 30 },
+      fullBook: { pkr: 5000, inr: 3000, usd: 50 },
+      meena: { pkr: 3000, inr: 3000, usd: 30 },
+      bundle: { pkr: 3000, inr: 3000, usd: 30 }
+    };
+    if (priceKey === 'meena1' || priceKey === 'meena2') return currencyPrices.meena[currency] ?? null;
+    if (priceKey === 'conversation_bundle') return currencyPrices.bundle[currency] ?? null;
+    if (!priceKey && accessType === 'chapter' && Number.isInteger(Number(chapterNumber)) && Number(chapterNumber) >= 1 && Number(chapterNumber) <= 6) return currencyPrices.chapter[currency] ?? null;
+    if (!priceKey && (accessType === 'full_book' || accessType === 'course')) return currencyPrices.fullBook[currency] ?? null;
     return null;
   }
 
@@ -5782,32 +5784,33 @@ async function loadPaymentAdmin() {
     status.textContent = 'قیمتوں کی معلومات حاصل نہیں ہو سکیں: ' + pricingError.message;
     return;
   }
-  if (pricing) {
-    document.getElementById('priceCoursePKR').value = pricing.course_price_pkr ?? '';
-    document.getElementById('priceLessonPKR').value = pricing.lesson_price_pkr ?? '';
-    document.getElementById('priceCourseINR').value = pricing.course_price_inr ?? '';
-    document.getElementById('priceLessonINR').value = pricing.lesson_price_inr ?? '';
-    document.getElementById('priceCourseUSD').value = pricing.course_price_usd ?? '';
-    document.getElementById('priceLessonUSD').value = pricing.lesson_price_usd ?? '';
+  {
+    const defaults = { course_price_pkr: 5000, course_price_inr: 3000, course_price_usd: 50 };
+    document.getElementById('priceCoursePKR').value = pricing?.course_price_pkr ?? defaults.course_price_pkr;
+    document.getElementById('priceLessonPKR').value = pricing?.lesson_price_pkr ?? '';
+    document.getElementById('priceCourseINR').value = pricing?.course_price_inr ?? defaults.course_price_inr;
+    document.getElementById('priceLessonINR').value = pricing?.lesson_price_inr ?? '';
+    document.getElementById('priceCourseUSD').value = pricing?.course_price_usd ?? defaults.course_price_usd;
+    document.getElementById('priceLessonUSD').value = pricing?.lesson_price_usd ?? '';
     for (let n = 1; n <= 6; n++) {
       for (const currency of ['pkr', 'inr', 'usd']) {
         const field = `chapter${n}_price_${currency}`;
         const input = document.getElementById('price_' + field);
-        if (input) input.value = pricing[field] ?? '';
+        if (input) input.value = pricing?.[field] ?? { pkr: 2500, inr: 1500, usd: 30 }[currency];
       }
     }
     for (const currency of ['pkr', 'inr', 'usd']) {
       const input = document.getElementById('price_book_price_' + currency);
-      if (input) input.value = pricing['book_price_' + currency] ?? '';
+      if (input) input.value = pricing?.['book_price_' + currency] ?? { pkr: 5000, inr: 3000, usd: 50 }[currency];
     }
     for (const key of ['meena1', 'meena2', 'meena3', 'conversation_bundle']) {
       for (const currency of ['pkr', 'inr', 'usd']) {
         const input = document.getElementById(`price_${key}_price_${currency}`);
         if (input) {
-          const agreedBundleDefaults = key === 'conversation_bundle'
+          const agreedBundleDefaults = (key === 'conversation_bundle' || key === 'meena1' || key === 'meena2')
             ? { pkr: 3000, inr: 3000, usd: 30 }
             : null;
-          input.value = pricing[`${key}_price_${currency}`] ?? (agreedBundleDefaults ? agreedBundleDefaults[currency] : '');
+          input.value = pricing?.[`${key}_price_${currency}`] ?? (agreedBundleDefaults ? agreedBundleDefaults[currency] : '');
         }
       }
     }
@@ -5953,7 +5956,7 @@ if (savePaymentPricingBtn) {
       return;
     }
     savePaymentPricingBtn.disabled = true;
-    const { error } = await supabase.from('payment_pricing').update(values).eq('id', 1);
+    const { error } = await supabase.from('payment_pricing').upsert({ id: 1, ...values }, { onConflict: 'id' });
     if (error) alert('قیمتیں محفوظ نہیں ہو سکیں: ' + error.message);
     else alert('قیمتیں کامیابی سے محفوظ ہوگئیں۔');
     savePaymentPricingBtn.disabled = false;
