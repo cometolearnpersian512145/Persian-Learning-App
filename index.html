@@ -1610,7 +1610,7 @@ function speakPersianText(text,button) {
   const synth=window.speechSynthesis;
   if(synth.speaking&&button?.getAttribute('aria-pressed')==='true'){synth.cancel();button.setAttribute('aria-pressed','false');return;}
   const voices=synth.getVoices();const voice=voices.find(item=>/^fa([-_]|$)/i.test(item.lang))||cachedPersianSpeechVoice;
-  if(!voice){playCloudPersianText(text,button);return;}
+  if(!voice){const fallback=new SpeechSynthesisUtterance(String(text||''));fallback.lang='fa-IR';fallback.rate=0.78;document.querySelectorAll('.student-pronunciation-button[aria-pressed="true"]').forEach(item=>item.setAttribute('aria-pressed','false'));stopPersianAudio();synth.cancel();fallback.onstart=()=>button?.setAttribute('aria-pressed','true');fallback.onend=()=>button?.setAttribute('aria-pressed','false');fallback.onerror=()=>button?.setAttribute('aria-pressed','false');try{synth.speak(fallback);}catch(_){playCloudPersianText(text,button);}return;}
   document.querySelectorAll('.student-pronunciation-button[aria-pressed="true"]').forEach(item=>item.setAttribute('aria-pressed','false'));
   stopPersianAudio();synth.cancel();const utterance=new SpeechSynthesisUtterance(String(text||''));utterance.lang='fa-IR';utterance.rate=0.82;utterance.voice=voice;
   let started=false;utterance.onstart=()=>{started=true;button?.setAttribute('aria-pressed','true');};utterance.onend=()=>button?.setAttribute('aria-pressed','false');
@@ -1837,7 +1837,7 @@ async function showCTLPMeetingLesson(id){
  d.innerHTML='<button type="button" class="persian-practice-back" id="meetingLessonBack">← چند ملاقاتیں</button><h2 id="meetingTitle" style="text-align:center"></h2><p id="meetingSubtitle" style="text-align:center"></p><div id="meetingAudio"></div><div class="persian-practice-actions"><button type="button" class="primary" id="meetingPlayAll">▶ پورا مکالمہ سنیں</button></div><div id="meetingLines"></div>';
  d.querySelector('#meetingLessonBack').onclick=showCTLPMeetingsFolder;d.querySelector('#meetingTitle').textContent=item.title;d.querySelector('#meetingSubtitle').textContent=item.subtitle||'';
  if(item.audio_path){const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.style.width='100%';audio.src=supabase.storage.from('persian-daily-dialogues').getPublicUrl(item.audio_path).data.publicUrl;d.querySelector('#meetingAudio').appendChild(audio);}else{const note=document.createElement('p');note.textContent='اس سبق کی آڈیو ابھی شامل نہیں کی گئی۔';note.style.textAlign='center';d.querySelector('#meetingAudio').appendChild(note);}
- const lines=d.querySelector('#meetingLines');lines.innerHTML='';(item.lines||[]).forEach((line,i)=>{const card=document.createElement('article');card.className='persian-letter-card';card.style.cssText='margin:10px 0;padding:14px';const head=document.createElement('div');head.className='persian-letter-footer';const who=document.createElement('strong');who.textContent=line[0]||'';const speak=document.createElement('button');speak.type='button';speak.className='persian-letter-speak student-pronunciation-button';speak.textContent='🔊';speak.onclick=()=>speakPersianText(line[1]||'',speak);head.append(who,speak);const fa=document.createElement('p');fa.lang='fa';fa.dir='rtl';fa.style.cssText='font-family:Vazirmatn,serif;font-size:22px;line-height:2;text-align:right';fa.textContent=line[1]||'';const ur=document.createElement('p');ur.dir='rtl';ur.style.cssText='font-size:17px;text-align:right';ur.textContent=line[2]||'';card.append(head,fa,ur);lines.appendChild(card);});
+ const lines=d.querySelector('#meetingLines');lines.innerHTML='';(item.lines||[]).forEach((line,i)=>{const card=document.createElement('article');card.className='persian-letter-card';card.style.cssText='margin:10px 0;padding:14px';const head=document.createElement('div');head.className='persian-letter-footer';const who=document.createElement('strong');who.textContent=line[0]||'';const speak=document.createElement('button');speak.type='button';speak.className='persian-letter-speak student-pronunciation-button';speak.textContent='🔊 پورا جملہ';speak.title='پورا فارسی جملہ سنیں';speak.onclick=()=>speakPersianText(line[1]||'',speak);head.append(who,speak);const fa=document.createElement('p');fa.lang='fa';fa.dir='rtl';fa.style.cssText='font-family:Vazirmatn,serif;font-size:22px;line-height:2;text-align:right;margin:8px 0';fa.textContent=line[1]||'';const words=document.createElement('div');words.dir='rtl';words.style.cssText='display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;margin:8px 0';const tokens=String(line[1]||'').match(/[\u0600-\u06FF]+(?:[‌\u200c][\u0600-\u06FF]+)*/g)||[];tokens.forEach((word,wi)=>{const wb=document.createElement('button');wb.type='button';wb.className='student-pronunciation-button';wb.style.cssText='width:auto;min-width:42px;padding:5px 9px;font-family:Vazirmatn,serif;font-size:17px';wb.textContent='🔊 '+word;wb.title='صرف یہ لفظ سنیں: '+word;wb.onclick=()=>speakPersianText(word,wb);words.appendChild(wb);});const ur=document.createElement('p');ur.dir='rtl';ur.style.cssText='font-size:17px;text-align:right';ur.textContent=line[2]||'';card.append(head,fa,words,ur);lines.appendChild(card);});
  d.querySelector('#meetingPlayAll').onclick=()=>speakPersianText((item.lines||[]).map(x=>x[1]).filter(Boolean).join('۔ '),d.querySelector('#meetingPlayAll'));
 }
 
@@ -6113,26 +6113,35 @@ async function loadCTLPMeetingsAdmin(){
  let {data,error}=await supabase.from('persian_daily_dialogues').select('*').order('sort_order',{ascending:true});
  if(error){host.textContent='ملاقاتوں کا ڈیٹا حاصل نہیں ہوا: '+error.message;return;}
  const defaults=window.CTLP_MEETINGS_DEFAULT||[];
- const added=[];
- for(let i=0;i<defaults.length;i++){
-  const x=defaults[i];
-  const existing=(data||[]).find(row=>row.title===x.title);
-  const content={title:x.title,subtitle:x.subtitle||'',dialogue_lines:x.lines,sort_order:i+1,is_published:true};
-  if(existing){
-   // Refresh only the twelve built-in lesson texts; keep any audio already uploaded by the admin.
-   const changed=await supabase.from('persian_daily_dialogues').update(content).eq('id',existing.id);
-   if(changed.error){host.textContent='درس '+(i+1)+' کی درست شدہ عبارت محفوظ نہیں ہوئی: '+changed.error.message;return;}
-  }else added.push({...content,audio_path:null,is_published:true});
+ // Seed only a completely empty table. Deleting a lesson later must remain permanent.
+ if(!data?.length){
+  const starter=defaults.map((x,i)=>({title:x.title,subtitle:x.subtitle||'',dialogue_lines:x.lines,audio_path:null,sort_order:i+1,is_published:true}));
+  const seeded=await supabase.from('persian_daily_dialogues').insert(starter);
+  if(seeded.error){host.textContent='ابتدائی بارہ اسباق شامل نہیں ہو سکے: '+seeded.error.message;return;}
+  const again=await supabase.from('persian_daily_dialogues').select('*').order('sort_order',{ascending:true});
+  if(again.error){host.textContent='اسباق محفوظ ہوئے مگر دوبارہ لوڈ نہیں ہو سکے: '+again.error.message;return;}
+  data=again.data||[];msg.textContent='بارہ ابتدائی اسباق ڈیٹابیس میں شامل ہو گئے ہیں۔';
  }
- if(added.length){
-  const seeded=await supabase.from('persian_daily_dialogues').insert(added);
-  if(seeded.error){host.textContent='ابتدائی بارہ اسباق ڈیٹابیس میں شامل نہیں ہو سکے: '+seeded.error.message;return;}
+ // Remove duplicate copies of the built-in twelve lessons, retaining the earliest ordered row and its audio.
+ const builtInTitles=new Set(defaults.map(x=>String(x.title||'').normalize('NFKC').replace(/[\u200c\u200f\u200e\s]+/g,' ').trim()));
+ const seen=new Set(),duplicates=[];
+ for(const row of data){
+  const key=String(row.title||'').normalize('NFKC').replace(/[\u200c\u200f\u200e\s]+/g,' ').trim();
+  if(builtInTitles.has(key)){
+   if(seen.has(key))duplicates.push(row);else seen.add(key);
+  }
  }
- const refreshed=await supabase.from('persian_daily_dialogues').select('*').order('sort_order',{ascending:true});
- if(refreshed.error){host.textContent='اسباق محفوظ ہو گئے، مگر فہرست دوبارہ نہیں کھل سکی: '+refreshed.error.message;return;}
- data=refreshed.data||[];
- if(added.length)msg.textContent='بارہ ابتدائی اسباق تیار ہیں۔ اب ہر سبق کے سامنے صرف آڈیو شامل کریں۔';
- else if(!msg.textContent)msg.textContent='بارہ ابتدائی اسباق تیار ہیں۔ آڈیو آپ بعد میں شامل کر سکتے ہیں۔';
+ for(const row of duplicates){
+  const removed=await supabase.from('persian_daily_dialogues').delete().eq('id',row.id);
+  if(removed.error){host.textContent='دہرایا گیا سبق حذف نہیں ہو سکا: '+removed.error.message;return;}
+  if(row.audio_path)await supabase.storage.from('persian-daily-dialogues').remove([row.audio_path]);
+ }
+ if(duplicates.length){
+  msg.textContent='دہرائے گئے '+duplicates.length+' اسباق خودکار طور پر صاف کر دیے گئے ہیں۔';
+  const again=await supabase.from('persian_daily_dialogues').select('*').order('sort_order',{ascending:true});
+  if(again.error){host.textContent='فہرست دوبارہ لوڈ نہیں ہو سکی: '+again.error.message;return;}
+  data=again.data||[];
+ }
  host.innerHTML='';
  if(!data.length){host.textContent='ابھی کوئی ملاقات محفوظ نہیں۔';return;}
  for(const row of data){
@@ -6144,7 +6153,7 @@ async function loadCTLPMeetingsAdmin(){
   const audio=document.createElement('button');audio.type='button';audio.textContent=row.audio_path?'آڈیو تبدیل کریں':'آڈیو شامل کریں';audio.onclick=()=>chooseCTLPMeetingAudio(row.id);
   const audioDel=document.createElement('button');audioDel.type='button';audioDel.textContent='آڈیو حذف کریں';audioDel.disabled=!row.audio_path;audioDel.onclick=async()=>{if(!row.audio_path||!confirm('کیا اس سبق کی آڈیو حذف کرنی ہے؟'))return;const rm=await supabase.storage.from('persian-daily-dialogues').remove([row.audio_path]);if(rm.error){msg.textContent='آڈیو حذف نہیں ہوئی: '+rm.error.message;return;}const up=await supabase.from('persian_daily_dialogues').update({audio_path:null}).eq('id',row.id);if(up.error){msg.textContent='آڈیو فائل ہٹا دی گئی مگر ریکارڈ اپ ڈیٹ نہیں ہوا: '+up.error.message;return;}loadCTLPMeetingsAdmin();};
   const toggle=document.createElement('button');toggle.type='button';toggle.textContent=row.is_published?'طلبہ سے چھپائیں':'طلبہ کو دکھائیں';toggle.onclick=async()=>{const r=await supabase.from('persian_daily_dialogues').update({is_published:!row.is_published}).eq('id',row.id);if(r.error){msg.textContent=r.error.message;return;}loadCTLPMeetingsAdmin();};
-  const del=document.createElement('button');del.type='button';del.textContent='سبق حذف کریں';del.style.background='#b42318';del.onclick=async()=>{if(!confirm('کیا آپ واقعی یہ سبق حذف کرنا چاہتے ہیں؟'))return;if(row.audio_path){const rm=await supabase.storage.from('persian-daily-dialogues').remove([row.audio_path]);if(rm.error){msg.textContent='آڈیو حذف نہیں ہوئی: '+rm.error.message;return;}}const r=await supabase.from('persian_daily_dialogues').delete().eq('id',row.id);if(r.error){msg.textContent='ریکارڈ حذف نہیں ہوا: '+r.error.message;return;}msg.textContent='سبق حذف ہو گیا۔';loadCTLPMeetingsAdmin();};
+  const del=document.createElement('button');del.type='button';del.textContent='سبق حذف کریں';del.style.background='#b42318';del.onclick=async()=>{if(!confirm('کیا آپ واقعی یہ سبق حذف کرنا چاہتے ہیں؟'))return;del.disabled=true;const r=await supabase.from('persian_daily_dialogues').delete().eq('id',row.id).select('id');if(r.error){del.disabled=false;msg.textContent='ریکارڈ حذف نہیں ہوا: '+r.error.message;return;}if(!r.data?.length){del.disabled=false;msg.textContent='ریکارڈ حذف نہیں ہوا۔ ممکن ہے ڈیٹابیس کی اجازت (RLS) موجود نہ ہو۔';return;}if(row.audio_path)await supabase.storage.from('persian-daily-dialogues').remove([row.audio_path]);msg.textContent='سبق مستقل طور پر حذف ہو گیا۔';loadCTLPMeetingsAdmin();};
   actions.append(audio,audioDel,edit,toggle,del);card.append(title,detail,actions);host.appendChild(card);
  }
 }
