@@ -1571,53 +1571,177 @@ let cachedPersianSpeechVoice=null;
 let activePersianAudio=null;
 let activePersianAudioButton=null;
 let activePersianAudioUrl=null;
+let persianSpeechRequestId=0;
+
 function refreshAvailablePersianVoice() {
-  if(!('speechSynthesis'in window))return;
-  cachedPersianSpeechVoice=window.speechSynthesis.getVoices().find(item=>/^fa([-_]|$)/i.test(item.lang))||null;
+  if(!('speechSynthesis' in window)) return;
+  const voices=window.speechSynthesis.getVoices()||[];
+  cachedPersianSpeechVoice=voices.find(item=>/^fa([-_]|$)/i.test(item.lang))||null;
 }
-if('speechSynthesis'in window){refreshAvailablePersianVoice();window.speechSynthesis.addEventListener?.('voiceschanged',refreshAvailablePersianVoice);}
+if('speechSynthesis' in window){
+  refreshAvailablePersianVoice();
+  window.speechSynthesis.addEventListener?.('voiceschanged',refreshAvailablePersianVoice);
+}
+
 function stopPersianAudio(){
-  if(activePersianAudio){activePersianAudio.pause();activePersianAudio.currentTime=0;activePersianAudio=null;}
-  if(activePersianAudioUrl){URL.revokeObjectURL(activePersianAudioUrl);activePersianAudioUrl=null;}
-  if(activePersianAudioButton){activePersianAudioButton.setAttribute('aria-pressed','false');activePersianAudioButton.textContent='🔊';activePersianAudioButton.disabled=false;activePersianAudioButton=null;}
+  if(activePersianAudio){
+    activePersianAudio.pause();
+    try{activePersianAudio.currentTime=0;}catch(_){}
+    activePersianAudio=null;
+  }
+  if(activePersianAudioUrl){
+    URL.revokeObjectURL(activePersianAudioUrl);
+    activePersianAudioUrl=null;
+  }
+  if(activePersianAudioButton){
+    activePersianAudioButton.setAttribute('aria-pressed','false');
+    activePersianAudioButton.textContent='🔊';
+    activePersianAudioButton.disabled=false;
+    activePersianAudioButton=null;
+  }
 }
+
 async function playCloudPersianText(text,button){
-  if(activePersianAudioButton===button&&activePersianAudio){stopPersianAudio();return;}
+  const requestId=++persianSpeechRequestId;
   stopPersianAudio();
-  if('speechSynthesis'in window)window.speechSynthesis.cancel();
-  button.disabled=true;button.textContent='⏳';
+  if('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if(button){button.disabled=true;button.textContent='⏳';}
   try{
     const {data:{session}}=await supabase.auth.getSession();
     const token=session?.access_token||SUPABASE_KEY;
-    const response=await fetch(`${SUPABASE_URL}/functions/v1/persian-tts`,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':`Bearer ${token}`},body:JSON.stringify({text:String(text||'')})});
-    if(!response.ok){let details={};try{details=await response.json();}catch(_){}const error=new Error(details.error||`TTS request failed (${response.status})`);error.status=response.status;throw error;}
+    const response=await fetch(`${SUPABASE_URL}/functions/v1/persian-tts`,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'apikey':SUPABASE_KEY,
+        'Authorization':`Bearer ${token}`
+      },
+      body:JSON.stringify({text:String(text||'')})
+    });
+    if(!response.ok){
+      let details={};
+      try{details=await response.json();}catch(_){}
+      const error=new Error(details.error||`TTS request failed (${response.status})`);
+      error.status=response.status;
+      throw error;
+    }
     const blob=await response.blob();
-    if(!blob.size)throw new Error('آڈیو فائل خالی موصول ہوئی۔');
+    if(!blob.size) throw new Error('آڈیو فائل خالی موصول ہوئی۔');
+    if(requestId!==persianSpeechRequestId) return;
     activePersianAudioUrl=URL.createObjectURL(blob);
-    const audio=new Audio(activePersianAudioUrl);activePersianAudio=audio;activePersianAudioButton=button;
-    const reset=()=>{if(activePersianAudio===audio)stopPersianAudio();};
-    audio.onended=reset;audio.onerror=reset;
-    await audio.play();button.textContent='⏸️';button.setAttribute('aria-pressed','true');
+    const audio=new Audio(activePersianAudioUrl);
+    activePersianAudio=audio;
+    activePersianAudioButton=button||null;
+    const reset=()=>{
+      if(activePersianAudio===audio) stopPersianAudio();
+    };
+    audio.onended=reset;
+    audio.onerror=reset;
+    await audio.play();
+    if(button){
+      button.textContent='⏸️';
+      button.setAttribute('aria-pressed','true');
+    }
   }catch(error){
-    button.textContent='🔊';button.setAttribute('aria-pressed','false');
-    if(error.status===404||error.status===401||error.status===503){alert('آن لائن فارسی آواز ابھی سیٹ اپ نہیں ہوئی۔ Admin کو Supabase میں Persian TTS function اور Azure Speech کی معلومات سیٹ کرنی ہوں گی۔');}
-    else{alert('فارسی آواز نہیں چل سکی: '+(error.message||'انٹرنیٹ یا آواز کی سروس چیک کریں۔'));}
-  }finally{button.disabled=false;}
-}
-function speakPersianText(text,button) {
-  if(activePersianAudioButton===button&&activePersianAudio){stopPersianAudio();return;}
-  if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){playCloudPersianText(text,button);return;}
-  const synth=window.speechSynthesis;
-  if(synth.speaking&&button?.getAttribute('aria-pressed')==='true'){synth.cancel();button.setAttribute('aria-pressed','false');return;}
-  const voices=synth.getVoices();const voice=voices.find(item=>/^fa([-_]|$)/i.test(item.lang))||cachedPersianSpeechVoice;
-  if(!voice){const fallback=new SpeechSynthesisUtterance(String(text||''));fallback.lang='fa-IR';fallback.rate=0.78;document.querySelectorAll('.student-pronunciation-button[aria-pressed="true"]').forEach(item=>item.setAttribute('aria-pressed','false'));stopPersianAudio();synth.cancel();fallback.onstart=()=>button?.setAttribute('aria-pressed','true');fallback.onend=()=>button?.setAttribute('aria-pressed','false');fallback.onerror=()=>button?.setAttribute('aria-pressed','false');try{synth.speak(fallback);}catch(_){playCloudPersianText(text,button);}return;}
-  document.querySelectorAll('.student-pronunciation-button[aria-pressed="true"]').forEach(item=>item.setAttribute('aria-pressed','false'));
-  stopPersianAudio();synth.cancel();const utterance=new SpeechSynthesisUtterance(String(text||''));utterance.lang='fa-IR';utterance.rate=0.82;utterance.voice=voice;
-  let started=false;utterance.onstart=()=>{started=true;button?.setAttribute('aria-pressed','true');};utterance.onend=()=>button?.setAttribute('aria-pressed','false');
-  utterance.onerror=event=>{button?.setAttribute('aria-pressed','false');if(event.error!=='canceled')playCloudPersianText(text,button);};
-  try{synth.speak(utterance);setTimeout(()=>{if(!started&&!synth.speaking)playCloudPersianText(text,button);},2500);}catch(_){playCloudPersianText(text,button);}
+    if(button){
+      button.textContent='🔊';
+      button.setAttribute('aria-pressed','false');
+    }
+    if(error.status===404||error.status===401||error.status===503){
+      alert('آن لائن فارسی آواز کی سروس ابھی فعال نہیں۔ براہِ کرم یہ پیغام مجھے بھیجیں تاکہ مفت/موجودہ متبادل کے مطابق درست حل لگایا جا سکے۔');
+    }else{
+      alert('آواز نہیں چل سکی: '+(error.message||'انٹرنیٹ یا آواز کی سروس چیک کریں۔'));
+    }
+  }finally{
+    if(button) button.disabled=false;
+  }
 }
 
+function speakPersianText(text,button){
+  const phrase=String(text??'').trim();
+  if(!phrase){
+    alert('سننے کے لیے فارسی متن موجود نہیں۔');
+    return;
+  }
+
+  if(activePersianAudioButton===button&&activePersianAudio){
+    stopPersianAudio();
+    return;
+  }
+
+  const requestId=++persianSpeechRequestId;
+  stopPersianAudio();
+
+  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
+    playCloudPersianText(phrase,button);
+    return;
+  }
+
+  const synth=window.speechSynthesis;
+  document.querySelectorAll('.student-pronunciation-button[aria-pressed="true"]').forEach(item=>{
+    item.setAttribute('aria-pressed','false');
+  });
+
+  try{synth.cancel();}catch(_){}
+  try{synth.resume();}catch(_){}
+
+  const voices=synth.getVoices()||[];
+  const voice=voices.find(item=>/^fa([-_]|$)/i.test(item.lang))||cachedPersianSpeechVoice||null;
+  const utterance=new SpeechSynthesisUtterance(phrase);
+  utterance.lang='fa-IR';
+  utterance.rate=0.82;
+  utterance.pitch=1;
+  if(voice) utterance.voice=voice;
+
+  let started=false;
+  let finished=false;
+  let fallbackStarted=false;
+
+  const resetButton=()=>{
+    if(button) button.setAttribute('aria-pressed','false');
+  };
+  const useCloudFallback=()=>{
+    if(fallbackStarted||finished||requestId!==persianSpeechRequestId) return;
+    fallbackStarted=true;
+    finished=true;
+    resetButton();
+    playCloudPersianText(phrase,button);
+  };
+
+  utterance.onstart=()=>{
+    if(requestId!==persianSpeechRequestId) return;
+    started=true;
+    if(button) button.setAttribute('aria-pressed','true');
+  };
+  utterance.onend=()=>{
+    if(requestId!==persianSpeechRequestId) return;
+    finished=true;
+    resetButton();
+  };
+  utterance.onerror=(event)=>{
+    if(requestId!==persianSpeechRequestId) return;
+    resetButton();
+    if(event?.error!=='canceled'&&event?.error!=='interrupted') useCloudFallback();
+    else finished=true;
+  };
+
+  // Chrome/Edge can remain silent if speak() is called immediately after cancel().
+  // A short delay plus resume() makes the shared pronunciation control more reliable.
+  window.setTimeout(()=>{
+    if(requestId!==persianSpeechRequestId||finished) return;
+    try{
+      synth.resume();
+      synth.speak(utterance);
+    }catch(_){
+      useCloudFallback();
+      return;
+    }
+    window.setTimeout(()=>{
+      if(requestId!==persianSpeechRequestId||finished) return;
+      if(!started&&!synth.speaking) useCloudFallback();
+    },3500);
+  },120);
+}
 function createLessonResourceFavorite(lesson, module, courseId, courseName, resource, fallbackType, fallbackTitle) {
   const resourceType = resource.resource_type || fallbackType || 'resource';
   const title = resource.title || fallbackTitle || resourceType;
