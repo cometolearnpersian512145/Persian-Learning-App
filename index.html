@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu&family=Vazirmatn:wght@400..800&display=swap" rel="stylesheet">
 <style>
 body{font-family:'Noto Nastaliq Urdu',Tahoma,Arial,serif;background:#f3f6f3;margin:0;color:#173d32}
+[lang="fa"],.persian-text{font-family:'Vazirmatn','Noto Naskh Arabic',Tahoma,sans-serif}
 button,input,select,textarea{font-family:inherit}
 header{background:#123b32;color:white;text-align:center;padding:25px}
 main{max-width:480px;margin:25px auto;padding:15px}
@@ -1727,11 +1728,12 @@ const PERSIAN_PRACTICE_TITLES = {alphabet:'Alphabet — حروفِ تہجی',num
 
 function showPersianPracticeHome(){
   const d=document.getElementById('studentDashboard');if(!d)return;
-  d.innerHTML='<button type="button" class="persian-practice-back" id="persianPracticeBack">← ڈیش بورڈ</button><h2 style="text-align:center">🎯 Practice فارسی</h2><p style="text-align:center">اپنی پسند کا موضوع منتخب کریں</p><div class="persian-practice-home"><button class="persian-practice-tile" data-kind="alphabet"><span class="tile-icon">ا ب پ</span>Alphabet</button><button class="persian-practice-tile" data-kind="numbers"><span class="tile-icon">۱۲۳</span>Numbers</button><button class="persian-practice-tile" data-kind="people"><span class="tile-icon">👨‍👩‍👧</span>People</button><button class="persian-practice-tile" data-kind="colors"><span class="tile-icon">🎨</span>Colors</button><button class="persian-practice-tile" data-kind="dialogues"><span class="tile-icon">💬</span>فارسی روزمرہ مکالمے</button><button type="button" class="persian-practice-tile" id="freePersianGame"><span class="tile-icon">🏆</span>فارسی مشق اور گیم</button><button type="button" class="persian-practice-tile" id="freePersianTalk"><span class="tile-icon">🎙️</span>فارسی بول چال پریکٹس</button></div><button type="button" id="oldVocabPractice" class="persian-practice-back">🧠 لغت کی مشق</button>';
+  d.innerHTML='<button type="button" class="persian-practice-back" id="persianPracticeBack">← ڈیش بورڈ</button><h2 style="text-align:center">🎯 Practice فارسی</h2><p style="text-align:center">اپنی پسند کا موضوع منتخب کریں</p><div class="persian-practice-home"><button class="persian-practice-tile" data-kind="alphabet"><span class="tile-icon">ا ب پ</span>Alphabet</button><button class="persian-practice-tile" data-kind="numbers"><span class="tile-icon">۱۲۳</span>Numbers</button><button class="persian-practice-tile" data-kind="people"><span class="tile-icon">👨‍👩‍👧</span>People</button><button class="persian-practice-tile" data-kind="colors"><span class="tile-icon">🎨</span>Colors</button><button class="persian-practice-tile" data-kind="dialogues"><span class="tile-icon">💬</span>فارسی روزمرہ مکالمے</button><button type="button" class="persian-practice-tile" id="persianBodyParts"><span class="tile-icon">🦴</span>🔆 Persian Body Parts<br><small lang="fa" dir="rtl">اَعضایِ بَدَن دَر زَبانِ پارسی</small></button><button type="button" class="persian-practice-tile" id="freePersianGame"><span class="tile-icon">🏆</span>فارسی مشق اور گیم</button><button type="button" class="persian-practice-tile" id="freePersianTalk"><span class="tile-icon">🎙️</span>فارسی بول چال پریکٹس</button></div><button type="button" id="oldVocabPractice" class="persian-practice-back">🧠 لغت کی مشق</button>';
   d.querySelector('#persianPracticeBack').onclick=returnToDashboard;
   d.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>b.dataset.kind==='dialogues'?showPersianDialogues():showPersianPracticeCategory(b.dataset.kind));
   d.querySelector('#oldVocabPractice').onclick=showVocabularyPractice;
   d.querySelector('#freePersianGame').onclick=showFreePersianGame;
+  d.querySelector('#persianBodyParts').onclick=showPersianBodyParts;
   d.querySelector('#freePersianTalk').onclick=showFreePersianTalk;
 }
 
@@ -1835,6 +1837,19 @@ function showPersianDialogue(index){
   lines.innerHTML=topic.lines.map((line,i)=>'<article class="persian-letter-card" style="margin:12px 0;padding:15px"><div class="persian-letter-footer"><strong>'+escapeReferenceHtml(line[0])+'</strong><button type="button" class="persian-letter-speak student-pronunciation-button" data-dialogue-line="'+i+'" aria-label="فارسی جملہ سنیں">🔊</button></div><p lang="fa" dir="rtl" style="font-family:Vazirmatn,serif;font-size:23px;line-height:2;text-align:right;margin:8px 0">'+escapeReferenceHtml(line[1])+'</p><p dir="rtl" style="font-size:17px;text-align:right;margin:6px 0">'+escapeReferenceHtml(line[2])+'</p><p dir="ltr" style="font-style:italic;text-align:left;margin:6px 0">'+escapeReferenceHtml(line[3])+'</p></article>').join('');
   lines.querySelectorAll('[data-dialogue-line]').forEach(b=>b.onclick=()=>speakPersianText(topic.lines[Number(b.dataset.dialogueLine)][1],b));
   d.querySelector('#dialoguePlayAll').onclick=()=>speakPersianText(topic.lines.map(line=>line[1]).join('۔ '),d.querySelector('#dialoguePlayAll'));
+}
+
+const PERSIAN_BODY_PARTS = [
+ ['ریش','riš','🧔','beard'],['گونه','gune','🧏‍♂️','cheek'],['گوش','guš','👂','ear'],['آرَنج','âranj','💪','elbow'],['چِشم','češm','👀','eye'],['صورَت','surat','👨','face'],['اَنگُشت','angošt','🤚','finger'],['زَبان','zabân','👅','tongue'],['لَب','lab','👄','lip'],['سِبیل','sebil','👨‍🦰','mustache'],['ناخُن','nâxon','💅','nail'],['بینی','bini','👃','nose'],['مُشت','mošt','👊','fist'],['پا','pâ','🦵🦶','leg; foot'],['مو','mu','💇‍♂️','hair'],['دَست','dast','🙌','hand'],['سَر','sar','👦','head'],['شِکَم','šekam','🤰','abdomen'],['مُچ','moč','🤛','wrist'],['دَندان','dandân','🦷','tooth'],['اُستُخوان','ostoxân','🦴','bone'],['قَلب','qalb','❤️','heart'],['چانه','čâne','🙂','chin'],['اَبرو','abru','🤨','eyebrow'],['پِلک','pelk','👁️','eyelid'],['مُژه','može','👁️','eyelash'],['شانه','šâne','💪','shoulder'],['پوست','pust','🧴','skin'],['گَردَن','gardan','🧍','neck'],['پیشانی','pišâni','🧑','forehead'],['اَنگُشتِ پا','angošt-e pâ','🦶','toe'],['گَلو','galu','🗣️','throat']
+];
+function showPersianBodyParts(){
+ const d=document.getElementById('studentDashboard');if(!d)return;
+ d.innerHTML='<button type="button" class="persian-practice-back" id="bodyPartsBack">← تمام موضوعات</button><h2 style="text-align:center">🔆 Persian Body Parts</h2><p lang="fa" dir="rtl" style="text-align:center;font-family:Vazirmatn,sans-serif;font-size:20px">🔆 اَعضایِ بَدَن دَر زَبانِ پارسی</p><div class="persian-practice-actions"><button type="button" class="primary" id="bodyPartsPlayAll">▶ تمام الفاظ سنیں</button></div><div class="persian-alphabet-grid" id="bodyPartsGrid"></div>';
+ d.querySelector('#bodyPartsBack').onclick=showPersianPracticeHome;
+ const grid=d.querySelector('#bodyPartsGrid');
+ grid.innerHTML=PERSIAN_BODY_PARTS.map((x,i)=>'<article class="persian-letter-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-family:Vazirmatn,sans-serif;font-size:28px" lang="fa" dir="rtl">'+x[0]+'</strong><span style="font-size:25px">'+x[2]+'</span><button type="button" class="persian-letter-speak student-pronunciation-button" data-body-speak="'+i+'" aria-label="'+x[0]+' سنیں">🔊</button></div><p style="margin:8px 0 2px;text-align:center;font-family:Vazirmatn,sans-serif">'+x[1]+'</p><p style="margin:2px 0;text-align:center;direction:ltr;font-family:Arial,sans-serif">'+x[3]+'</p></article>').join('');
+ grid.querySelectorAll('[data-body-speak]').forEach(b=>b.onclick=()=>speakPersianText(PERSIAN_BODY_PARTS[Number(b.dataset.bodySpeak)][0],b));
+ d.querySelector('#bodyPartsPlayAll').onclick=()=>speakPersianText(PERSIAN_BODY_PARTS.map(x=>x[0]).join('، '),d.querySelector('#bodyPartsPlayAll'));
 }
 
 function showPersianPracticeCategory(kind){
