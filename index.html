@@ -3758,7 +3758,7 @@ async function showConversationCourse(dashboard, courseId, courseName) {
     <div style="background:#172B4D;color:white;padding:24px;border-radius:16px;margin-bottom:20px;">
       <h2 style="color:#F4D58D;">آؤ فارسی سیکھیں</h2>
       <h3>${escapePaymentText(courseName || 'فارسی گفتگو')}</h3>
-      <p>مینا کی کتابوں کے اسباق، فارسی و اردو متن اور آڈیوز ایپ میں دستیاب ہیں۔ خریداری کے بعد صرف مکمل کتاب کی PDF WhatsApp پر حاصل کریں۔</p>
+      <p>تینوں مینا کتابوں کے اسباق کے عنوانات یہاں دیکھیں۔ مفت اسباق ایپ میں متن اور دستیاب مواد سمیت کھلیں گے؛ Paid کتاب خریدنے کے بعد اس کے اسباق کا متن کھلے گا، جبکہ مکمل آڈیو/PDF اکیڈمی سے WhatsApp پر حاصل کریں۔</p>
     </div>
     <div class="card" style="padding:18px;margin:14px 0;border:1px solid #d8e4dc;">
       <h3>🎁 تینوں کتابوں کا رعایتی Bundle</h3>
@@ -3767,7 +3767,7 @@ async function showConversationCourse(dashboard, courseId, courseName) {
       <p id="meenaBundleStatus"></p>
       <div id="meenaBundleDownloads" style="display:none;margin-top:14px;padding:14px;background:#eaf7ef;border-radius:10px;">
         <h4 style="margin-top:0;">✓ Bundle کی رسائی منظور شدہ</h4>
-        <p>تمام اسباق، متن اور آڈیوز ایپ میں کھول سکتے ہیں۔ مکمل کتابوں کی PDF WhatsApp پر حاصل کریں۔</p>
+        <p>تمام اسباق کے متن ایپ میں کھول سکتے ہیں۔ مکمل کتابوں کی فائلیں اکیڈمی سے WhatsApp پر حاصل کریں۔</p>
         <a id="meenaBundlePdfWhatsApp" href="https://wa.me/923049788712" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#16834a;color:white;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:700;">PDF WhatsApp پر حاصل کریں</a>
       </div>
     </div>
@@ -3839,7 +3839,7 @@ async function showConversationCourse(dashboard, courseId, courseName) {
   const bookMeta = {
     'Meena 01': { priceKey: 'meena1', count: 26, free: 4 },
     'Meena 02': { priceKey: 'meena2', count: 23, free: 2 },
-    'Meena 03': { priceKey: 'meena3', count: 3, free: 0, disabled: true }
+    'Meena 03': { priceKey: 'meena3', count: 3, free: 0 }
   };
   const lessonsByBook = new Map();
   for (const module of modules) {
@@ -3870,19 +3870,13 @@ async function showConversationCourse(dashboard, courseId, courseName) {
     const open = document.createElement('button');
     open.type = 'button';
     open.className = 'open-meena-book';
-    open.textContent = meta.disabled ? 'اسباق جلد دستیاب ہوں گے' : 'فولڈر کھولیں — اسباق دیکھیں';
-    open.disabled = !!meta.disabled;
-    if (meta.disabled) {
-      open.title = 'Meena 03 کے اسباق کتاب مکمل ہونے تک بند رہیں گے۔';
-      detail.textContent = 'اسباق فی الحال بند ہیں — مکمل ہونے کے بعد دستیاب ہوں گے۔';
-    } else {
-      open.onclick = () => renderBookLessons(module, lessons, meta, owned);
-    }
+    open.textContent = 'فولڈر کھولیں — تمام اسباق دیکھیں';
+    open.onclick = () => renderBookLessons(module, lessons, meta, owned);
     const buy = document.createElement('button');
     buy.type = 'button';
     buy.style.cssText = 'margin-right:8px;background:#8a5b16;';
     buy.textContent = owned ? '✓ کتاب خریدی جا چکی ہے' : '💳 یہ کتاب الگ خریدیں';
-    buy.disabled = owned || !!meta.disabled;
+    buy.disabled = owned;
     buy.onclick = () => showPaymentForm({
       accessType: 'chapter',
       targetId: module.id,
@@ -3907,10 +3901,6 @@ async function showConversationCourse(dashboard, courseId, courseName) {
   }
 
   async function renderBookLessons(module, lessons, meta, bookOwned) {
-    if (meta.disabled) {
-      message.textContent = 'Meena 03 کے اسباق کتاب مکمل ہونے تک بند رہیں گے۔';
-      return;
-    }
     folderList.style.display = 'none';
     lessonsPanel.style.display = 'block';
     lessonContent.style.display = 'none';
@@ -3933,7 +3923,7 @@ async function showConversationCourse(dashboard, courseId, courseName) {
       item.dataset.lessonId = lesson.id;
       item.style.cssText = 'padding:14px;margin:10px 0;';
       const title = document.createElement('h4');
-      title.textContent = `Lesson ${String(lesson.lesson_order).padStart(2, '0')}`;
+      title.textContent = `Lesson ${String(lesson.lesson_order).padStart(2, '0')}${lesson.title ? ' — ' + lesson.title : ''}`;
       const status = document.createElement('p');
       status.textContent = free ? '🟢 مفت سبق' : (accessible ? '🟢 خریدی ہوئی کتاب' : '🔒 خریداری ضروری ہے');
       const action = document.createElement('button');
@@ -3947,7 +3937,7 @@ async function showConversationCourse(dashboard, courseId, courseName) {
         renderLessonContent(module, lesson);
       };
       const favorite = createStudentFavoriteButton({
-        key: `lesson:${lesson.id}`, kind: 'lesson', title: `${module.title} — Lesson ${String(lesson.lesson_order).padStart(2, '0')}`,
+        key: `lesson:${lesson.id}`, kind: 'lesson', title: `${module.title} — Lesson ${String(lesson.lesson_order).padStart(2, '0')}${lesson.title ? ' — ' + lesson.title : ''}`,
         location: `${courseName} — ${module.title}`, courseId, courseName, moduleId: module.id, lessonId: lesson.id
       });
       action.classList.add('open-favorite-lesson');
@@ -3967,7 +3957,7 @@ async function showConversationCourse(dashboard, courseId, courseName) {
     lessonsPanel.style.display = 'none';
     lessonContent.style.display = 'block';
     saveLastOpenedLesson({courseId,courseName,moduleId:module.id,lessonId:lesson.id,title:module.title+' — Lesson '+String(lesson.lesson_order).padStart(2,'0')});
-    lessonContent.innerHTML = `<button id="backMeenaLessons" type="button" style="background:#555;">← واپس اسباق</button><div class="card" style="padding:18px;margin-top:12px;"><h3>${escapePaymentText(module.title)} — Lesson ${String(lesson.lesson_order).padStart(2, '0')}</h3><div id="meenaLessonResources"></div><div id="meenaLessonProgress"></div></div>`;
+    lessonContent.innerHTML = `<button id="backMeenaLessons" type="button" style="background:#555;">← واپس اسباق</button><div class="card" style="padding:18px;margin-top:12px;"><h3>${escapePaymentText(module.title)} — Lesson ${String(lesson.lesson_order).padStart(2, '0')}${lesson.title ? ' — ' + escapePaymentText(lesson.title) : ''}</h3><div id="meenaLessonResources"></div><div id="meenaLessonProgress"></div></div>`;
     lessonContent.querySelector('#backMeenaLessons').onclick = () => {
       lessonContent.style.display = 'none';
       lessonsPanel.style.display = 'block';
@@ -4016,8 +4006,8 @@ async function showConversationCourse(dashboard, courseId, courseName) {
       if (body) section.appendChild(body);
       resources.appendChild(section);
     };
-    if (contentLesson.persian_text) { const el = document.createElement('div'); el.textContent = contentLesson.persian_text; addSection('فارسی متن', el); }
-    if (contentLesson.urdu_explanation) { const el = document.createElement('div'); el.textContent = contentLesson.urdu_explanation; addSection('اردو تشریح', el); }
+    if (contentLesson.persian_text) { const el = document.createElement('div'); el.lang='fa'; el.dir='rtl'; el.className='persian-text'; el.textContent = contentLesson.persian_text; addSection('فارسی متن', el); }
+    if (contentLesson.urdu_explanation) { const el = document.createElement('div'); el.lang='ur'; el.dir='rtl'; el.textContent = contentLesson.urdu_explanation; addSection('اردو تشریح', el); }
     if (contentLesson.english_explanation) { const el = document.createElement('div'); el.textContent = contentLesson.english_explanation; addSection('English Explanation', el); }
     async function getLessonResourceUrl(value) {
       if (!value) return null;
@@ -4028,21 +4018,23 @@ async function showConversationCourse(dashboard, courseId, courseName) {
       return value;
     }
     let savedResources = lessonContentData?.resources || [], resourceError = null;
-    if (!guestModeActive) {
+    if (!guestModeActive && lesson.is_free) {
       const result = await supabase.from('lesson_resources').select('id,resource_type,title,storage_path,external_url,display_order').eq('lesson_id', lesson.id).order('display_order', { ascending: true });
       savedResources = result.data || []; resourceError = result.error;
     }
     if (resourceError) addSection('موادِ سبق', document.createTextNode('مواد حاصل کرنے میں مسئلہ: ' + resourceError.message));
-    const allResources = savedResources || [];
+    // Paid Meena lessons keep their text in the app. Do not load, display,
+    // create links for, or expose any stored media for paid lessons here.
+    const allResources = lesson.is_free ? (savedResources || []) : [];
     async function resourceUrl(resource) {
       if (resource.storage_path) return await createStudentSignedUrl('meena-lesson-files', resource.storage_path, 3600, lesson.id);
       if (resource.external_url?.startsWith('storage://')) return await createStudentSignedUrl('meena-lesson-files', resource.external_url.slice('storage://'.length), 3600, lesson.id);
       return resource.external_url || '';
     }
     const pdfs = allResources.filter(x => x.resource_type === 'pdf');
-    const legacyPdf = !pdfs.length && contentLesson.pdf_url ? [{resource_type:'pdf', external_url:contentLesson.pdf_url, title:'PDF'}] : [];
+    const legacyPdf = lesson.is_free && !pdfs.length && contentLesson.pdf_url ? [{resource_type:'pdf', external_url:contentLesson.pdf_url, title:'PDF'}] : [];
     const documentResources = [...pdfs, ...legacyPdf];
-    const pageImages = allResources.filter(x => x.resource_type === 'page_image');
+    const pageImages = lesson.is_free ? allResources.filter(x => x.resource_type === 'page_image') : [];
     // Free lesson PDFs remain available; paid PDFs are delivered manually through WhatsApp.
     if (lesson.is_free && documentResources.length) {
       const nodes=document.createElement('div');
@@ -4072,7 +4064,7 @@ async function showConversationCourse(dashboard, courseId, courseName) {
 
     const explanationAudios=allResources.filter(x=>x.resource_type==='audio_explanation');
     const homeworkAudios=allResources.filter(x=>x.resource_type==='audio_homework');
-    if (!explanationAudios.length && contentLesson.audio_url) explanationAudios.push({external_url:contentLesson.audio_url,title:'آڈیو 01'});
+    if (lesson.is_free && !explanationAudios.length && contentLesson.audio_url) explanationAudios.push({external_url:contentLesson.audio_url,title:'آڈیو 01'});
     async function renderAudioGroup(items, heading, emptyText) {
       const group=document.createElement('div');
       if (!items.length) { group.textContent=emptyText; addSection(heading,group); return; }
@@ -4088,7 +4080,7 @@ async function showConversationCourse(dashboard, courseId, courseName) {
     await renderAudioGroup(explanationAudios,'2۔ آڈیو: اردو میں سبق کی وضاحت و تشریح','اردو وضاحت کی آڈیو ابھی شامل نہیں کی گئی۔');
     await renderAudioGroup(homeworkAudios,'3۔ ہوم ورک آڈیوز: فارسی','فارسی ہوم ورک آڈیوز ابھی شامل نہیں کی گئیں۔');
     const videos=allResources.filter(x=>x.resource_type==='video');
-    if (!videos.length && contentLesson.video_url) videos.push({external_url:contentLesson.video_url,title:'ویڈیو 01'});
+    if (lesson.is_free && !videos.length && contentLesson.video_url) videos.push({external_url:contentLesson.video_url,title:'ویڈیو 01'});
     const videoGroup=document.createElement('div');
     if (videos.length) {
       for (let i=0;i<videos.length;i++) {
