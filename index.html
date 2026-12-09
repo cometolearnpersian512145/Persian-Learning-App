@@ -1090,6 +1090,10 @@ async function showPersianBooksLibrary(dashboard) {
         const isUnlocked=book.is_free||(grants||[]).some(row=>row.access_type==='lesson'&&row.target_id===book.id);
         const badge=document.createElement('p');badge.textContent=book.is_free?'🟢 مفت کتاب — دیکھیں اور ڈاؤن لوڈ کریں':(isUnlocked?'🟢 Paid کتاب — رسائی منظور شدہ':'🔒 Paid کتاب');card.appendChild(badge);
         if(!isUnlocked){const buy=document.createElement('button');buy.type='button';buy.textContent='یہ کتاب حاصل کرنے کی درخواست دیں';buy.onclick=()=>showPaymentForm({accessType:'lesson',targetId:book.id,targetTitle:book.title});card.appendChild(buy);booksHost.appendChild(card);continue;}
+        if(!book.is_free){
+          const note=document.createElement('p');note.textContent='Paid کتاب کی PDF WhatsApp پر بھیجی جاتی ہے۔';card.appendChild(note);
+          const wa=document.createElement('a');wa.href=`https://wa.me/923049788712?text=${encodeURIComponent(`السلام علیکم! میں نے ${book.title} خریدی ہے۔ براہِ کرم اس کی PDF بھیج دیں۔`)}`;wa.target='_blank';wa.rel='noopener noreferrer';wa.textContent='📄 PDF WhatsApp پر حاصل کریں';wa.style.cssText='display:inline-block;margin:8px 0;padding:9px 12px;background:#16834a;color:white;border-radius:8px;text-decoration:none;font-weight:700;';card.appendChild(wa);booksHost.appendChild(card);continue;
+        }
         const status=document.createElement('small');status.textContent='فائل کا محفوظ لنک تیار ہو رہا ہے...';card.appendChild(status);booksHost.appendChild(card);
         try{
           let url;
@@ -1126,7 +1130,6 @@ async function showPersianBooksLibrary(dashboard) {
       const grantedChapters=new Set((grants||[]).filter(row=>row.access_type==='chapter').map(row=>row.target_id));
       const grantedLessons=new Set((grants||[]).filter(row=>row.access_type==='lesson').map(row=>row.target_id));
       const pdfItems=[];
-      if((grants||[]).some(row=>row.access_type==='full_book'))pdfItems.push({course:{name:'فارسی گرامر'},module:{title:'مکمل فارسی گرامر'},lesson:{title:'Complete Persian Tens Book'},item:{title:'Complete Persian Tens Book',storage_path:'Complete Persian Tens Book (Final Update 02 ).pdf',bucket:'paid-book-pdfs'}});
       for(const course of courseIds){
         let catalog=null, modules=[], lessons=[];
         if(guestModeActive){catalog=await getGuestCourseCatalog(course.id);modules=catalog.modules||[];lessons=catalog.lessons||[];}
@@ -1143,7 +1146,7 @@ async function showPersianBooksLibrary(dashboard) {
         const moduleMap=new Map(modules.map(item=>[item.id,item]));
         for(const lesson of lessons){
           const module=moduleMap.get(lesson.module_id);
-          const lessonAllowed=!!lesson.is_free||grantedCourses.has(course.id)||grantedChapters.has(lesson.module_id)||grantedLessons.has(lesson.id);
+          const lessonAllowed=!!lesson.is_free; // Paid PDFs are delivered manually on WhatsApp.
           if(!lessonAllowed)continue;
           let contentLesson=lesson, resources=[];
           try{
@@ -1158,17 +1161,9 @@ async function showPersianBooksLibrary(dashboard) {
           if(!pdfs.length&&contentLesson.pdf_url)pdfs.push({resource_type:'pdf',title:'PDF',external_url:contentLesson.pdf_url});
           for(const item of pdfs)pdfItems.push({course,module,lesson,item});
         }
-        if(course.id==='947a9182-8328-4506-b2b0-50ada2b709fa'){
-          const meenaFiles=[
-            {title:'Meena 01 Conversation Book PDF',path:'Meena 01 Conversation Book PDF.pdf',moduleTitle:'Meena 01'},
-            {title:'Meena 02 Conversation Book PDF',path:'Meena 02 Conversation Book PDF.pdf',moduleTitle:'Meena 02'},
-            {title:'Meena 03 Conversation Book PDF',path:'Meena 03 Conversation Book PDF.pdf',moduleTitle:'Meena 03'}
-          ];
-          for(const file of meenaFiles){const module=modules.find(item=>item.title===file.moduleTitle);if(module&&(grantedCourses.has(course.id)||grantedChapters.has(module.id)))pdfItems.push({course,module,lesson:{title:file.title},item:{title:file.title,storage_path:file.path,bucket:'Meena Conversation Books PDF'}});}
-        }
       }
       message.textContent='';
-      if(!pdfItems.length){booksHost.textContent='فی الحال آپ کے لیے کوئی PDF دستیاب نہیں۔ Paid سبق کی PDF اس وقت دکھے گی جب اس کورس یا سبق کی رسائی منظور ہو۔';return;}
+      if(!pdfItems.length){booksHost.textContent='فی الحال کوئی مفت سبق PDF دستیاب نہیں۔ Paid کتابوں کی PDF WhatsApp پر بھیجی جاتی ہے۔';return;}
       for(const entry of pdfItems){
         const {course,module,lesson,item}=entry;
         const card=document.createElement('article');card.className='persian-library-book';
@@ -3763,7 +3758,7 @@ async function showConversationCourse(dashboard, courseId, courseName) {
     <div style="background:#172B4D;color:white;padding:24px;border-radius:16px;margin-bottom:20px;">
       <h2 style="color:#F4D58D;">آؤ فارسی سیکھیں</h2>
       <h3>${escapePaymentText(courseName || 'فارسی گفتگو')}</h3>
-      <p>مینا کی کتابیں، اسباق، PDF اور آڈیو ایک جگہ۔</p>
+      <p>مینا کی کتابوں کے اسباق، فارسی و اردو متن اور آڈیوز ایپ میں دستیاب ہیں۔ خریداری کے بعد صرف مکمل کتاب کی PDF WhatsApp پر حاصل کریں۔</p>
     </div>
     <div class="card" style="padding:18px;margin:14px 0;border:1px solid #d8e4dc;">
       <h3>🎁 تینوں کتابوں کا رعایتی Bundle</h3>
@@ -3771,10 +3766,9 @@ async function showConversationCourse(dashboard, courseId, courseName) {
       <button id="buyMeenaBundleBtn" type="button">تینوں کتابیں Bundle میں خریدیں</button>
       <p id="meenaBundleStatus"></p>
       <div id="meenaBundleDownloads" style="display:none;margin-top:14px;padding:14px;background:#eaf7ef;border-radius:10px;">
-        <h4 style="margin-top:0;">📥 آپ کی تینوں کتابیں</h4>
-        <p>ہر کتاب کے سامنے موجود بٹن دباکر PDF ڈاؤن لوڈ کریں۔</p>
-        <div id="meenaBundleDownloadLinks"></div>
-        <p id="meenaBundleDownloadStatus" aria-live="polite"></p>
+        <h4 style="margin-top:0;">✓ Bundle کی رسائی منظور شدہ</h4>
+        <p>تمام اسباق، متن اور آڈیوز ایپ میں کھول سکتے ہیں۔ مکمل کتابوں کی PDF WhatsApp پر حاصل کریں۔</p>
+        <a id="meenaBundlePdfWhatsApp" href="https://wa.me/923049788712" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#16834a;color:white;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:700;">PDF WhatsApp پر حاصل کریں</a>
       </div>
     </div>
     <p id="meenaCourseMessage">کتابیں لوڈ ہو رہی ہیں...</p>
@@ -3791,8 +3785,6 @@ async function showConversationCourse(dashboard, courseId, courseName) {
   const bundleButton = dashboard.querySelector('#buyMeenaBundleBtn');
   const bundleStatus = dashboard.querySelector('#meenaBundleStatus');
   const bundleDownloads = dashboard.querySelector('#meenaBundleDownloads');
-  const bundleDownloadLinks = dashboard.querySelector('#meenaBundleDownloadLinks');
-  const bundleDownloadStatus = dashboard.querySelector('#meenaBundleDownloadStatus');
 
   dashboard.querySelector('#meenaBackDashboard').onclick = returnToDashboard;
   dashboard.querySelector('#meenaBackDashboardTop').onclick = returnToDashboard;
@@ -3830,47 +3822,12 @@ async function showConversationCourse(dashboard, courseId, courseName) {
   const allThreeBooksOwned = modules.length === 3 && modules.every(module => ownedBookIds.has(module.id));
   if (bundleOwned || allThreeBooksOwned) {
     bundleButton.disabled = true;
-    bundleButton.disabled = true;
     bundleButton.textContent = '✓ تینوں کتابوں کا Bundle منظور شدہ';
     bundleStatus.textContent = 'آپ کو تینوں کتابوں کی رسائی حاصل ہے۔';
     bundleDownloads.style.display = 'block';
-    const downloadableBooks = [
-      { label: 'Meena 01 Conversation Book PDF', path: 'Meena 01 Conversation Book PDF.pdf' },
-      { label: 'Meena 02 Conversation Book PDF', path: 'Meena 02 Conversation Book PDF.pdf' },
-      { label: 'Meena 03 Conversation Book PDF', path: 'Meena 03 Conversation Book PDF.pdf' }
-    ];
-    bundleDownloadLinks.innerHTML = '';
-    for (const book of downloadableBooks) {
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #d5e5da;';
-      const name = document.createElement('span');
-      name.textContent = book.label;
-      const download = document.createElement('button');
-      download.type = 'button';
-      download.textContent = 'PDF ڈاؤن لوڈ کریں';
-      download.onclick = async () => {
-        download.disabled = true;
-        bundleDownloadStatus.textContent = `${book.label} کا محفوظ لنک تیار ہو رہا ہے...`;
-        try {
-          const signedUrl = await createStudentSignedUrl('Meena Conversation Books PDF', book.path, 300);
-          const link = document.createElement('a');
-          link.href = signedUrl;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.download = book.path;
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          bundleDownloadStatus.textContent = `${book.label} کا ڈاؤن لوڈ لنک کھول دیا گیا ہے۔`;
-        } catch (err) {
-          bundleDownloadStatus.textContent = 'ڈاؤن لوڈ میں مسئلہ: ' + (err?.message || String(err));
-        } finally {
-          download.disabled = false;
-        }
-      };
-      row.append(name, download);
-      bundleDownloadLinks.appendChild(row);
-    }
+    const bundlePdfWhatsApp = dashboard.querySelector('#meenaBundlePdfWhatsApp');
+    const bundleMessage = `السلام علیکم! میں نے Come To Learn Persian کی Meena 01، Meena 02 اور Meena 03 Bundle خریدی ہے۔ براہِ کرم تینوں کتابوں کی PDF بھیج دیں۔`;
+    bundlePdfWhatsApp.href = `https://wa.me/923049788712?text=${encodeURIComponent(bundleMessage)}`;
   }
   bundleButton.onclick = () => showPaymentForm({
     accessType: 'course',
@@ -3933,6 +3890,15 @@ async function showConversationCourse(dashboard, courseId, courseName) {
       targetTitle: module.title + ' — مکمل کتاب'
     });
     card.append(heading, detail, open, buy);
+    if (owned) {
+      const pdfWhatsApp = document.createElement('a');
+      const pdfMessage = `السلام علیکم! میں نے ${module.title} خریدی ہے۔ براہِ کرم اس کتاب کی PDF WhatsApp پر بھیج دیں۔`;
+      pdfWhatsApp.href = `https://wa.me/923049788712?text=${encodeURIComponent(pdfMessage)}`;
+      pdfWhatsApp.target = '_blank'; pdfWhatsApp.rel = 'noopener noreferrer';
+      pdfWhatsApp.textContent = '📄 مکمل کتاب کی PDF WhatsApp پر حاصل کریں';
+      pdfWhatsApp.style.cssText = 'display:inline-block;margin:10px 8px 0 0;padding:9px 12px;background:#16834a;color:white;border-radius:8px;text-decoration:none;font-weight:700;';
+      card.appendChild(pdfWhatsApp);
+    }
     folderList.appendChild(card);
   }
   if (pendingFavoriteNavigation?.courseId === courseId) {
@@ -4074,26 +4040,35 @@ async function showConversationCourse(dashboard, courseId, courseName) {
       return resource.external_url || '';
     }
     const pdfs = allResources.filter(x => x.resource_type === 'pdf');
-    const pageImages = allResources.filter(x => x.resource_type === 'page_image');
     const legacyPdf = !pdfs.length && contentLesson.pdf_url ? [{resource_type:'pdf', external_url:contentLesson.pdf_url, title:'PDF'}] : [];
     const documentResources = [...pdfs, ...legacyPdf];
-    if (documentResources.length) {
-      const nodes = document.createElement('div');
+    const pageImages = allResources.filter(x => x.resource_type === 'page_image');
+    // Free lesson PDFs remain available; paid PDFs are delivered manually through WhatsApp.
+    if (lesson.is_free && documentResources.length) {
+      const nodes=document.createElement('div');
       for (const item of documentResources) {
-        try { const row=document.createElement('div'); row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0;'; const url=await resourceUrl(item); const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='📄 '+(item.title||'PDF کھولیں'); row.append(a,createLessonResourceFavorite(lesson,module,courseId,courseName,item,'pdf','PDF')); appendStudyDownloadButton(row,url,(item.title||'lesson')+'.pdf'); nodes.appendChild(row); }
-        catch(e) { const p=document.createElement('p'); p.textContent='PDF کھولنے میں مسئلہ: '+e.message; nodes.appendChild(p); }
+        try { const url=await resourceUrl(item); const row=document.createElement('div'); const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='📄 '+(item.title||'PDF کھولیں'); row.appendChild(a); appendStudyDownloadButton(row,url,(item.title||'lesson')+'.pdf'); nodes.appendChild(row); }
+        catch(e) { const err=document.createElement('p'); err.textContent='PDF کھولنے میں مسئلہ: '+e.message; nodes.appendChild(err); }
       }
-      addSection('1۔ سبق کی PDF', nodes);
-    } else if (pageImages.length) {
+      addSection('1۔ مفت سبق کی PDF',nodes);
+    }
+    if (pageImages.length) {
       const gallery=document.createElement('div'); gallery.style.cssText='display:grid;grid-template-columns:1fr;gap:12px;';
       for (const item of pageImages) {
-         try { const url=await resourceUrl(item); const wrap=document.createElement('div'); const img=document.createElement('img'); img.src=url; img.alt=item.title||'سبق کا صفحہ'; img.loading='lazy'; img.style.cssText='width:100%;height:auto;border:1px solid #ddd;border-radius:8px;'; wrap.append(img,createLessonResourceFavorite(lesson,module,courseId,courseName,item,'page_image','سبق کا صفحہ')); appendStudyDownloadButton(wrap,url,(item.title||'lesson-page')+'.jpg'); gallery.appendChild(wrap); }
+        try { const url=await resourceUrl(item); const wrap=document.createElement('div'); const img=document.createElement('img'); img.src=url; img.alt=item.title||'سبق کا صفحہ'; img.loading='lazy'; img.style.cssText='width:100%;height:auto;border:1px solid #ddd;border-radius:8px;'; wrap.append(img,createLessonResourceFavorite(lesson,module,courseId,courseName,item,'page_image','سبق کا صفحہ')); gallery.appendChild(wrap); }
         catch(e) { const err=document.createElement('p'); err.textContent='صفحہ کھولنے میں مسئلہ: '+e.message; gallery.appendChild(err); }
       }
       addSection('1۔ سبق کے صفحات', gallery);
-    } else if (contentLesson.pdf_url) {
-      const a=document.createElement('a'); a.href=await getLessonResourceUrl(contentLesson.pdf_url); a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='📄 PDF کھولیں'; const wrap=document.createElement('div');wrap.appendChild(a);appendStudyDownloadButton(wrap,a.href,'lesson.pdf');addSection('1۔ سبق کی PDF',wrap);
-    } else addSection('1۔ سبق کی PDF / تصاویر', document.createTextNode('PDF یا صفحات ابھی شامل نہیں کیے گئے۔'));
+    }
+    if (!lesson.is_free) {
+      const pdfRequest = document.createElement('a');
+      const pdfRequestMessage = `السلام علیکم! میں نے ${module.title} خریدی ہے۔ براہِ کرم اس کتاب کی PDF WhatsApp پر بھیج دیں۔`;
+      pdfRequest.href = `https://wa.me/923049788712?text=${encodeURIComponent(pdfRequestMessage)}`;
+      pdfRequest.target = '_blank'; pdfRequest.rel = 'noopener noreferrer';
+      pdfRequest.textContent = '📄 مکمل کتاب کی PDF WhatsApp پر حاصل کریں';
+      pdfRequest.style.cssText = 'display:inline-block;margin:10px 0;padding:10px 14px;background:#16834a;color:white;border-radius:8px;text-decoration:none;font-weight:700;';
+      addSection('PDF فائل', pdfRequest);
+    }
 
     const explanationAudios=allResources.filter(x=>x.resource_type==='audio_explanation');
     const homeworkAudios=allResources.filter(x=>x.resource_type==='audio_homework');
@@ -4183,7 +4158,7 @@ async function showStudentCourse(courseId, courseName) {
       </div>
       <div class="card" style="padding:18px;">
         <h3>📕 Complete Persian PDF Book</h3>
-        <p>مکمل فارسی گرامر کتاب کا الگ PDF Reader اور Download۔</p>
+        <p>مکمل فارسی گرامر کتاب کی الگ خریداری۔ PDF منظوری کے بعد WhatsApp پر بھیجی جائے گی۔</p>
         <button id="openGrammarPdfFolder" type="button">PDF فولڈر کھولیں</button>
       </div>
     </div>
@@ -4404,42 +4379,20 @@ document.getElementById('backToStudentDashboard').onclick = returnToDashboard;
     pdfCard.style.cssText = 'margin:15px 0;padding:18px;border:1px solid #d8e4dc;';
     pdfCard.innerHTML = `
       <h3>📕 مکمل فارسی گرامر کتاب (PDF)</h3>
-      <p>مکمل کتاب کی الگ خریداری — PDF Reader اور Download کی سہولت۔</p>
+      <p>مکمل کتاب کی الگ خریداری۔ کتاب کی PDF منظوری کے بعد WhatsApp پر بھیجی جائے گی۔ باقی تعلیمی مواد ایپ میں دستیاب رہے گا۔</p>
       <button id="buyFullBookBtn" type="button">مکمل PDF کتاب خریدیں</button>
-      <button id="readFullBookBtn" type="button" style="display:none;background:#176b50;">مکمل کتاب PDF Reader میں پڑھیں</button>
-      <button id="downloadFullBookBtn" type="button" style="display:none;background:#176b50;">مکمل کتاب PDF ڈاؤن لوڈ کریں</button>
+      <a id="fullBookPdfWhatsApp" href="https://wa.me/923049788712" target="_blank" rel="noopener noreferrer" style="display:none;background:#16834a;color:white;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:700;">PDF WhatsApp پر حاصل کریں</a>
       <p id="fullBookMessage"></p>
     `;
     pdfFolderContent.appendChild(pdfCard);
     const buyPdfButton = pdfCard.querySelector('#buyFullBookBtn');
-    const readPdfButton = pdfCard.querySelector('#readFullBookBtn');
-    const downloadPdfButton = pdfCard.querySelector('#downloadFullBookBtn');
+    const fullBookPdfWhatsApp = pdfCard.querySelector('#fullBookPdfWhatsApp');
     const pdfMessage = pdfCard.querySelector('#fullBookMessage');
     if (fullBookGrantActive) {
       buyPdfButton.style.display = 'none';
-      readPdfButton.style.display = 'block';
-      downloadPdfButton.style.display = 'block';
-      readPdfButton.onclick = async () => {
-        pdfMessage.textContent = 'PDF Reader تیار ہو رہا ہے...';
-        let signedUrl;
-        try { signedUrl = await createStudentSignedUrl('paid-book-pdfs', 'Complete Persian Tens Book (Final Update 02 ).pdf', 300); }
-        catch (error) { pdfMessage.textContent = 'PDF Reader نہیں کھل سکا: ' + error.message; return; }
-        window.open(signedUrl, '_blank', 'noopener');
-        pdfMessage.textContent = 'PDF لنک 5 منٹ کے لیے فعال ہے۔';
-      };
-      downloadPdfButton.onclick = async () => {
-        pdfMessage.textContent = 'PDF ڈاؤن لوڈ لنک تیار ہو رہا ہے...';
-        let signedUrl;
-        try { signedUrl = await createStudentSignedUrl('paid-book-pdfs', 'Complete Persian Tens Book (Final Update 02 ).pdf', 300); }
-        catch (error) { pdfMessage.textContent = 'PDF ڈاؤن لوڈ نہیں ہو سکی: ' + error.message; return; }
-        window.open(signedUrl, '_blank', 'noopener');
-        pdfMessage.textContent = 'PDF ڈاؤن لوڈ لنک 5 منٹ کے لیے فعال ہے۔';
-      };
-      pdfCard.appendChild(createStudentFavoriteButton({
-        key: 'resource:grammar-complete-book-pdf', kind: 'resource', title: 'مکمل فارسی گرامر کتاب (PDF)',
-        location: 'فارسی گرامر — مکمل کتاب', bucket: 'paid-book-pdfs',
-        storagePath: 'Complete Persian Tens Book (Final Update 02 ).pdf', resourceType: 'pdf'
-      }));
+      fullBookPdfWhatsApp.style.display = 'inline-block';
+      fullBookPdfWhatsApp.href = `https://wa.me/923049788712?text=${encodeURIComponent('السلام علیکم! میں نے مکمل فارسی گرامر کتاب خریدی ہے۔ براہِ کرم اس کی PDF بھیج دیں۔')}`;
+      pdfMessage.textContent = 'آپ کی خریداری منظور ہے۔ مکمل PDF WhatsApp پر حاصل کریں۔';
     } else {
       buyPdfButton.onclick = () => showPaymentForm({
         accessType: 'full_book',
