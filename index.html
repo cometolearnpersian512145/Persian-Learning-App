@@ -5025,8 +5025,11 @@ async function loadModules() {
     openLessonsButton.style.marginTop = '10px';
     openLessonsButton.addEventListener('click', async () => {
       if (lessonModule) lessonModule.value = module.id;
+      const lessonListElement = document.getElementById('lessonList');
+      const lessonAdminDetails = lessonListElement?.closest('details');
+      if (lessonAdminDetails) lessonAdminDetails.open = true;
       await loadLessons();
-      document.getElementById('lessonList')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      lessonListElement?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     item.appendChild(openLessonsButton);
     moduleList.appendChild(item);
