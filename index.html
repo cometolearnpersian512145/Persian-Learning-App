@@ -5014,7 +5014,21 @@ async function loadModules() {
   data.forEach(module => {
     const item = document.createElement('div');
     item.className = 'card';
-    item.textContent = `باب ${module.module_order}: ${module.title}`;
+
+    const heading = document.createElement('strong');
+    heading.textContent = `باب ${module.module_order}: ${module.title}`;
+    item.appendChild(heading);
+
+    const openLessonsButton = document.createElement('button');
+    openLessonsButton.type = 'button';
+    openLessonsButton.textContent = 'اس باب کے اسباق دیکھیں';
+    openLessonsButton.style.marginTop = '10px';
+    openLessonsButton.addEventListener('click', async () => {
+      if (lessonModule) lessonModule.value = module.id;
+      await loadLessons();
+      document.getElementById('lessonList')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    item.appendChild(openLessonsButton);
     moduleList.appendChild(item);
   });
 }
