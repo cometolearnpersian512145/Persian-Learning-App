@@ -1107,7 +1107,7 @@ async function showPersianBooksLibrary(dashboard) {
           const viewLink=document.createElement('a');viewLink.href=url;viewLink.target='_blank';viewLink.rel='noopener noreferrer';viewLink.textContent='📖 PDF دیکھیں';viewLink.style.cssText='display:inline-block;margin:6px 12px 6px 0;font-weight:700;';
           const downloadLink=document.createElement('a');const downloadUrl=new URL(url);downloadUrl.searchParams.set('download',`${book.title}.pdf`);downloadLink.href=downloadUrl.toString();downloadLink.download=`${book.title}.pdf`;downloadLink.textContent='⬇ PDF ڈاؤن لوڈ کریں';downloadLink.style.cssText='display:inline-block;margin:6px;font-weight:700;';
           status.remove();card.append(preview,viewLink,downloadLink);
-        }catch(e){status.textContent='PDF کا لنک نہیں بن سکا۔ اگر آپ Guest ہیں تو Supabase کے guest signed-link function میں اس نئے book folder کی اجازت بھی درکار ہو سکتی ہے۔';}
+        }catch(e){status.textContent='PDF کا لنک نہیں بن سکا: '+(e?.message||String(e));}
       }
     };
     categories.appendChild(button);
