@@ -1065,6 +1065,67 @@ async function showPersianBooksLibrary(dashboard) {
   };
   categories.appendChild(builtInBooksButton);
 
+  const normalizeFolderName = value => String(value || '').normalize('NFKC')
+    .toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+    .replace(/[ً-ٟ]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const libraryFolders = [
+    { title:'Persian Poetry', icon:'📜', names:['Persian Poetry','Persian Poems','Persian Poetry Book','Persian Poetry Books','فارسی شاعری','شاعری فارسی','شعر فارسی','اشعار فارسی','فارسی شاعری کی کتابیں'] },
+    { title:'Free Persian Books', icon:'📚', legacyOrder:5, names:['Free Persian Books','Free Persian Book','Persian Book Free','Persian Books Free','مفت فارسی کتابیں','فارسی کی مفت کتابیں','کتاب های رایگان فارسی'] }
+  ];
+  async function openLibraryFolder(entry) {
+    categories.hidden=true; folder.hidden=false; booksHost.innerHTML='';
+    view.querySelector('.persian-library-folder-title').textContent=entry.title;
+    message.textContent='کتابیں لوڈ ہو رہی ہیں...';
+    const {data:folders,error:folderError}=await supabase.from('persian_library_folders')
+      .select('*').order('sort_order');
+    if(folderError){message.textContent='فولڈر حاصل نہیں ہو سکا: '+folderError.message;return;}
+    const names=new Set(entry.names.map(normalizeFolderName));
+    const ids=(folders||[]).filter(item=>names.has(normalizeFolderName(item.name)) ||
+      (entry.legacyOrder != null && item.legacy_order === entry.legacyOrder) ||
+      (entry.title === 'Persian Poetry' && /poetry|poems?|شاعری|اشعار|شعر/.test(normalizeFolderName(item.name))))
+      .map(item=>item.id);
+    if(!ids.length){message.textContent='یہ فولڈر ابھی ایڈمن پینل میں نہیں بنا۔';return;}
+    const {data:books,error}=await supabase.from('persian_library_books')
+      .select('id,folder_id,title,storage_path,is_free,is_published')
+      .in('folder_id',ids).eq('is_published',true).order('title');
+    if(error){message.textContent='کتابیں حاصل نہیں ہو سکیں: '+error.message;return;}
+    message.textContent='';
+    if(!books?.length){booksHost.textContent='اس فولڈر میں طلبہ کو دکھانے کے لیے کوئی شائع شدہ کتاب نہیں ملی۔ ایڈمن پینل میں کتاب کے سامنے طلبہ کو دکھائیں منتخب کریں۔';return;}
+    let grants=[]; try{grants=await getCurrentAccessRows();}catch(_){}
+    for(const book of books){
+      const card=document.createElement('article');card.className='persian-library-book';
+      const title=document.createElement('h4');title.textContent=book.title;card.appendChild(title);
+      booksHost.appendChild(card);
+      const unlocked=book.is_free||grants.some(row=>row.access_type==='lesson'&&row.target_id===book.id);
+      if(!unlocked){
+        const buy=document.createElement('button');buy.type='button';buy.textContent='یہ کتاب حاصل کرنے کی درخواست دیں';
+        buy.onclick=()=>showPaymentForm({accessType:'lesson',targetId:book.id,targetTitle:book.title});
+        card.appendChild(buy);continue;
+      }
+      if(!book.is_free){
+        const wa=document.createElement('a');wa.href='https://wa.me/923049788712?text='+encodeURIComponent('السلام علیکم! میں نے '+book.title+' خریدی ہے۔ براہِ کرم اس کی PDF بھیج دیں۔');
+        wa.target='_blank';wa.rel='noopener noreferrer';wa.textContent='📄 PDF WhatsApp پر حاصل کریں';card.appendChild(wa);continue;
+      }
+      const status=document.createElement('small');status.textContent='فائل کا محفوظ لنک تیار ہو رہا ہے...';card.appendChild(status);
+      try{
+        let url;
+        if(guestModeActive){const result=await supabase.storage.from(PERSIAN_BOOK_LIBRARY_BUCKET).createSignedUrl(book.storage_path,3600);if(result.error)throw result.error;url=result.data.signedUrl;}
+        else url=await createStudentSignedUrl(PERSIAN_BOOK_LIBRARY_BUCKET,book.storage_path,3600,book.id);
+        const preview=document.createElement('iframe');preview.className='persian-book-pdf-preview';preview.title=book.title;preview.loading='lazy';preview.src=url+'#page=1&toolbar=0&navpanes=0';
+        const open=document.createElement('a');open.href=url;open.target='_blank';open.rel='noopener noreferrer';open.textContent='📖 PDF دیکھیں';
+        const download=document.createElement('a');const downloadUrl=new URL(url);downloadUrl.searchParams.set('download',book.title+'.pdf');
+        download.href=downloadUrl.toString();download.download=book.title+'.pdf';download.textContent='⬇ PDF ڈاؤن لوڈ کریں';
+        status.remove();card.append(preview,open,document.createTextNode('  '),download);
+      }catch(error){status.textContent='PDF کا لنک نہیں بن سکا: '+(error?.message||String(error));}
+    }
+  }
+  for(const entry of libraryFolders){
+    const button=document.createElement('button');button.type='button';button.className='persian-library-category';
+    button.textContent=entry.icon+' '+entry.title;
+    button.onclick=()=>openLibraryFolder(entry);
+    categories.appendChild(button);
+  }
+
   view.querySelector('.book-library-categories-back').onclick=()=>{folder.hidden=true;categories.hidden=false;message.textContent='';};
 }
 
