@@ -1137,13 +1137,22 @@ async function loadPersianBooksAdmin() {
   const {data:folders,error:folderError}=await supabase.from('persian_library_folders').select('id,name,sort_order').order('sort_order').order('name');
   if(folderError){host.textContent='فولڈر جدول موجود نہیں۔ تازہ Supabase setup SQL چلائیں۔';return;}
   const folderSelect=document.getElementById('persianBookCategory');
-  if(folderSelect){folderSelect.innerHTML='<option value="">فولڈر منتخب کریں</option>';for(const folder of folders||[]){const option=document.createElement('option');option.value=folder.id;option.textContent=folder.name;folderSelect.appendChild(option);}}
+  const viewSelect=document.getElementById('persianBookFolderFilter');
+  for(const select of [folderSelect,viewSelect]){
+    if(!select)continue;
+    const previous=select.value;
+    select.replaceChildren(new Option(select===viewSelect?'فولڈر منتخب کریں':'فائل اپ لوڈ کرنے کا فولڈر',''));
+    for(const folder of folders||[])select.add(new Option(folder.name,folder.id));
+    if([...select.options].some(option=>option.value===previous))select.value=previous;
+  }
   const folderNames=new Map((folders||[]).map(folder=>[folder.id,folder.name]));
   const {data,error}=await supabase.from('persian_library_books').select('id,folder_id,title,storage_path,is_free,is_published').order('created_at',{ascending:false});
   if(error){host.textContent='کتابوں کا سیٹ اپ مکمل نہیں ہوا۔ ساتھ دی گئی SQL فائل کو Supabase SQL Editor میں چلائیں۔';return;}
   host.innerHTML='';
-  if(!data?.length){host.textContent='ابھی کوئی PDF کتاب اپ لوڈ نہیں ہوئی۔';return;}
-  for(const book of data){
+  if(!viewSelect?.value){host.textContent='کتابیں دیکھنے کے لیے اوپر فولڈر منتخب کریں۔';return;}
+  const visibleBooks=(data||[]).filter(book=>book.folder_id===viewSelect.value);
+  if(!visibleBooks.length){host.textContent='اس فولڈر میں ابھی کوئی کتاب موجود نہیں۔';return;}
+  for(const book of visibleBooks){
     const card=document.createElement('article');card.className='card';card.style.cssText='padding:14px;margin:10px 0;';
     const title=document.createElement('h4');title.textContent=book.title;card.appendChild(title);
     const meta=document.createElement('p');meta.textContent=`${folderNames.get(book.folder_id)||'فارسی کتاب'} — ${book.is_free?'مفت':'Paid'} — ${book.is_published?'طلبہ کو دکھائی دے رہی ہے':'طلبہ سے چھپی ہوئی'}`;card.appendChild(meta);
@@ -6231,6 +6240,9 @@ window.__ctlpUploadMeetingAudio = uploadCTLPMeetingAudio;
         <button id="uploadPersianBookBtn" type="button" onclick="window.__ctlpSavePersianBookAdmin(event)">PDF کتاب اپ لوڈ کریں</button>
       </form>
       <p id="persianBooksAdminMessage" aria-live="polite"></p>
+      <label class="form-field">فولڈر کی کتابیں دیکھیں
+        <select id="persianBookFolderFilter"><option value="">فولڈر منتخب کریں</option></select>
+      </label>
       <button id="refreshPersianBooksAdminBtn" type="button" style="background:#52645b;">کتابوں کی فہرست تازہ کریں</button>
       <div id="persianBooksAdminList"></div>
     </div>
@@ -6952,6 +6964,7 @@ document.getElementById('persianBookFile')?.addEventListener('change',event=>{
   if(message&&file)message.textContent=`فائل منتخب ہو گئی: ${file.name} — اب PDF کتاب اپ لوڈ کریں۔`;
 });
 document.getElementById('refreshPersianBooksAdminBtn')?.addEventListener('click',()=>window.__ctlpLoadPersianBooksAdmin());
+document.getElementById('persianBookFolderFilter')?.addEventListener('change',()=>window.__ctlpLoadPersianBooksAdmin());
 document.getElementById('createPersianBookFolderBtn')?.addEventListener('click',()=>window.__ctlpCreatePersianBookFolder());
 document.getElementById('togglePersianWordGalleryAdmin')?.addEventListener('click',async event=>{
   const content=document.getElementById('persianWordGalleryAdminContent');const opening=content.hidden;content.hidden=!opening;
